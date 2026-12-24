@@ -42,6 +42,11 @@ internal static partial class GgufModelReader
             return info with { Role = ModelRole.Image, Family = Images.ImageVersions.Recognize(image, path).Name, Image = image, Problem = ImageModelReader.FindProblem(image.Family, names, WidthOf) };
         }
 
+        if (ImageModelReader.FindProblem(ImageModelFamily.Other, names, WidthOf) is { } unfit)
+        {
+            return info with { Problem = unfit };
+        }
+
         if (architecture is null)
         {
             return info;

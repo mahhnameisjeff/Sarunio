@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Sarunio.Core.Models;
+using Sarunio.Core.Models.Files;
 
 namespace Sarunio.Core.Setup;
 
@@ -199,7 +200,7 @@ public sealed partial class ModelMover(ModelLibrary library, StarterCatalog cata
         {
             if (!library.Entries.Any(e => IsSame(e.Source.Path, file)) && FolderOf(file) is { } from)
             {
-                Add([file], from);
+                Add(ListOtherParts(file).Prepend(file), from);
             }
         }
 
@@ -280,7 +281,10 @@ public sealed partial class ModelMover(ModelLibrary library, StarterCatalog cata
         return open;
     }
 
-    private HashSet<string> FindUsed() => library.Entries.SelectMany(e => e.ListFiles().Concat(ListFilesBeside(e))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> FindUsed() => library.Entries.SelectMany(e => e.ListFiles().Concat(e.ListFiles().SelectMany(ListOtherParts)).Concat(ListFilesBeside(e))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A text encoder may be split into parts too, of which its model names the first.</summary>
+    private static IEnumerable<string> ListOtherParts(string file) => ModelFileInspector.ListOtherParts(file).Where(File.Exists);
 
     /// <summary>Files that are found by their place next to the model, as opposed to those its settings name.</summary>
     private IEnumerable<string> ListFilesBeside(ModelEntry entry) => library.ListFilesBeside(entry).Concat(Path.GetDirectoryName(entry.Source.Path) is { Length: > 0 } folder

@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Globalization;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Sarunio.Core.Models.Files;
@@ -11,9 +10,7 @@ public static partial class ModelFileInspector
     private const uint GgufMagic = 0x46554747;
     private const uint GgmlMagic = 0x67676D6C;
     private const int WhisperHeaderBytes = 48;
-
-    /// <summary>The format's own limit, from the safetensors README.</summary>
-    private const long MaxSafetensorsHeaderBytes = 100_000_000;
+    private const string LaterPart = "This is a later part of a split model. Add the first part (…-00001-of-…) instead.";
 
     /// <summary>File endings worth offering when the user points at a folder.</summary>
     public static IReadOnlyList<string> Extensions { get; } = [".gguf", ".bin", ".safetensors", ".onnx"];
@@ -51,11 +48,9 @@ public static partial class ModelFileInspector
             return whisper;
         }
 
-        // A safetensors file starts with the length of a JSON header that begins with "{".
-        var jsonLength = BinaryPrimitives.ReadInt64LittleEndian(header);
-        if (header[8] == '{' && jsonLength is > 0 and <= MaxSafetensorsHeaderBytes && jsonLength <= size - 8)
+        if (SafetensorsReader.IsSafetensors(header, size))
         {
-            return InspectSafetensors(path, size, (int)jsonLength);
+            return SafetensorsReader.IsLaterPart(path) ? new ModelFileInfo(path, size, ModelFileFormat.Safetensors) { Problem = LaterPart } : InspectSafetensors(path, ct);
         }
 
         // ONNX is bare protobuf without a signature, so here only the file name says what to expect.
@@ -74,7 +69,7 @@ public static partial class ModelFileInspector
         {
             if (metadata.GetInteger("split.no") is > 0)
             {
-                return new ModelFileInfo(path, size, ModelFileFormat.Gguf) { Problem = "This is a later part of a split model. Add the first part (…-00001-of-…) instead." };
+                return new ModelFileInfo(path, size, ModelFileFormat.Gguf) { Problem = LaterPart };
             }
 
             (tensors, size) = ReadOtherParts(path, size, parts, tensors, ct);
@@ -83,10 +78,15 @@ public static partial class ModelFileInspector
         return GgufModelReader.Describe(path, size, metadata, tensors);
     }
 
-    /// <summary>The other files of a model that is split into parts, as its name says. None for any other file.</summary>
+    /// <summary>The other files of a model that is split into parts, as its name says, with the list of them if there has to be one. None for any other file.</summary>
     public static IEnumerable<string> ListOtherParts(string path)
     {
         var name = Path.GetFileName(path);
+        if (SafetensorsReader.FindIndex(path) is { } index)
+        {
+            return SafetensorsReader.ListOtherParts(path).Append(index);
+        }
+
         if (SplitFileName().Match(name) is not { Success: true } match)
         {
             return [];
@@ -96,6 +96,9 @@ public static partial class ModelFileInspector
         var parts = int.Parse(name[^10..^5], CultureInfo.InvariantCulture);
         return Enumerable.Range(2, Math.Max(parts - 1, 0)).Select(part => PartPath(path, match, part, parts));
     }
+
+    /// <summary>For the first part of a model that is split into safetensors files: the list that says which part holds what. Null for any other file.</summary>
+    public static string? FindListOfParts(string path) => SafetensorsReader.FindIndex(path);
 
     private static string PartPath(string firstPath, Match name, long part, long parts) => Path.Combine(Path.GetDirectoryName(firstPath)!,
         string.Create(CultureInfo.InvariantCulture, $"{name.Groups["base"].Value}-{part:D5}-of-{parts:D5}.gguf"));
@@ -156,74 +159,31 @@ public static partial class ModelFileInspector
         };
     }
 
-    private static ModelFileInfo InspectSafetensors(string path, long size, int jsonLength)
+    private static ModelFileInfo InspectSafetensors(string path, CancellationToken ct)
     {
-        var json = new byte[jsonLength];
-        using (var file = File.OpenRead(path))
+        var header = SafetensorsReader.Read(path, ct);
+        var info = new ModelFileInfo(path, header.SizeBytes, ModelFileFormat.Safetensors) { Quantization = header.Type };
+        if (ImageAddOns.IsAddOn(header.Names))
         {
-            file.Position = 8;
-            file.ReadExactly(json);
-        }
-
-        List<string> names = [];
-        var inputWidths = new Dictionary<string, long>();
-        string? type = null;
-        string? title = null;
-        string? words = null;
-        long dataEnd = 0;
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            if (document.RootElement.TryGetProperty("__metadata__", out var notes))
+            return info with
             {
-                title = notes.TryGetProperty("modelspec.title", out var said) ? said.GetString() : null;
-                words = notes.TryGetProperty("modelspec.trigger_phrase", out said) && said.GetString() is { } phrase && !string.IsNullOrWhiteSpace(phrase) ? phrase.Trim() : null;
-            }
-
-            foreach (var tensor in document.RootElement.EnumerateObject().Where(p => p.Name != "__metadata__"))
-            {
-                names.Add(tensor.Name);
-                type ??= tensor.Value.GetProperty("dtype").GetString();
-
-                // Unlike in a GGUF, what a tensor takes in comes last, or before the width and height of what it looks at.
-                if (tensor.Value.TryGetProperty("shape", out var shape) && shape.GetArrayLength() is > 0 and var dimensions)
-                {
-                    inputWidths[tensor.Name] = shape[dimensions == 4 ? 1 : dimensions - 1].GetInt64();
-                }
-
-                dataEnd = Math.Max(dataEnd, tensor.Value.GetProperty("data_offsets")[1].GetInt64());
-            }
-        }
-        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException)
-        {
-            throw new InvalidDataException("The safetensors header is damaged. Download the file again.", e);
-        }
-
-        if (dataEnd > size - 8 - jsonLength)
-        {
-            throw new InvalidDataException("The file is shorter than its contents list. The download is probably incomplete.");
-        }
-
-        long? WidthOf(string name) => inputWidths.TryGetValue(name, out var width) ? width : null;
-        if (ImageAddOns.IsAddOn(names))
-        {
-            return new ModelFileInfo(path, size, ModelFileFormat.Safetensors)
-            {
-                Quantization = type,
                 Problem = ImageAddOns.Problem,
-                AddOn = ImageAddOns.IsForImages(names) ? new ImageAddOnShape(ImageAddOns.FindFamily(names, WidthOf), words) : null,
+                AddOn = ImageAddOns.IsForImages(header.Names) ? new ImageAddOnShape(ImageAddOns.FindFamily(header.Names, header.WidthOf), header.Words) : null,
             };
         }
 
-        var image = ImageModelReader.Describe(names, WidthOf) is { } found ? found with { Title = title } : null;
-        return new ModelFileInfo(path, size, ModelFileFormat.Safetensors)
-        {
-            Role = image is null ? null : ModelRole.Image,
-            Family = image is null ? null : Images.ImageVersions.Recognize(image, path).Name,
-            Quantization = type,
-            Image = image,
-            Problem = image is null ? null : ImageModelReader.FindProblem(image.Family, names, WidthOf),
-        };
+        return ImageModelReader.Describe(header.Names, header.WidthOf) is { } image
+            ? info with
+            {
+                Role = ModelRole.Image,
+                Family = Images.ImageVersions.Recognize(image with { Title = header.Title }, path).Name,
+                Image = image with { Title = header.Title },
+
+                // Its version that takes pictures apart has the names of Z-Image.
+                Problem = image.Family == ImageModelFamily.ZImage && header.Config?.Contains("ming_image", StringComparison.Ordinal) == true ? ImageModelReader.OnlyLayers
+                    : ImageModelReader.FindProblem(image.Family, header.Names, header.WidthOf),
+            }
+            : info with { Problem = ImageModelReader.FindProblem(ImageModelFamily.Other, header.Names, header.WidthOf) };
     }
 
     [GeneratedRegex(@"^(?<base>.+)-00001-of-\d{5}\.gguf$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

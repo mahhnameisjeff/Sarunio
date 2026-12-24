@@ -153,9 +153,10 @@ The rest of this list says more about each.
   much quicker than whole layers.
 - **Search models of many kinds:** the model that helps characters remember is measured when it is loaded, because each one
   scores differently, and it gets the words its maker trained it with.
-- **Image models of many kinds:** Stable Diffusion, SDXL, FLUX, Z-Image, Qwen-Image, Chroma, Krea 2 and others. The app
-  recognises the version, such as Turbo or Lightning, and draws with the steps and settings it was made for. Each model can
-  have its own sampler, words for every picture and LoRA files.
+- **Image models of many kinds:** Stable Diffusion, SDXL, FLUX, Z-Image, Qwen-Image, Chroma, Krea 2, MOSS-Image, Lens,
+  Mage-Flow and many others, from small ones for weak graphics cards to very large ones. The app recognises the version, such
+  as Turbo or Lightning, names the other files it needs, and draws with the steps and settings it was made for. Each model
+  can have its own sampler, words for every picture and LoRA files. Many of them have not been tried with a real drawing yet.
 - **Verified combinations:** a chat model, a speech recognition model and a voice that were checked together are marked as
   verified; the app says when yours were not, or did not pass, and why. See [starter/verified-sets.json](starter/verified-sets.json).
 

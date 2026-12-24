@@ -24,7 +24,7 @@ public partial class ModelCard : UserControl
 
     private async void OnChooseImageFile(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is ImageFileViewModel file && ModelFiles.Choose(this, file.Name, false) is [var path, ..])
+        if ((sender as FrameworkElement)?.DataContext is ImageFileViewModel file && ModelFiles.Choose(this, file.Name, false, file.Companion.IsTokenizer) is [var path, ..])
         {
             await file.ChooseAsync(path);
         }

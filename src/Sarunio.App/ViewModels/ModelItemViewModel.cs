@@ -332,7 +332,8 @@ public sealed partial class ModelItemViewModel : ObservableObject
     {
         Entry = Entry with { Settings = ImageAddOns.With(Entry.Settings, [.. AddOns.Select(a => a.AddOn)]) };
 
-        // One that draws in few steps changes what is best for the rest.
+        // One that draws in few steps changes what is best for the rest, and one may let the model change pictures.
+        ShowEditing();
         ShowVersion();
         return _owner.StoreAsync(this);
     }
@@ -340,6 +341,7 @@ public sealed partial class ModelItemViewModel : ObservableObject
     internal Task StoreFileAsync(ImageFileViewModel file)
     {
         Entry = Entry with { Settings = ImageCompanions.With(Entry.Settings, file.Companion, file.FilePath) };
+        ShowEditing();
         return _owner.StoreAsync(this);
     }
 
@@ -551,6 +553,20 @@ public sealed partial class ModelItemViewModel : ObservableObject
 
         ImageFiles = ListImageFiles();
         ShowVersion();
+    }
+
+    /// <summary>Whether the model changes pictures can depend on its other files, as long as the user has not said it.</summary>
+    private void ShowEditing()
+    {
+        if (File?.Image is not { } shape || ImageCompanions.Edits(File.Path, shape, Entry.Settings) == ImageEdits)
+        {
+            return;
+        }
+
+        _isReady = false;
+        ImageEdits = !ImageEdits;
+        _isReady = true;
+        ImageFiles = ListImageFiles();
     }
 
     /// <summary>All that depends on what the model draws as.</summary>

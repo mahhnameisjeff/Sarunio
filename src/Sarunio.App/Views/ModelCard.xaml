@@ -307,7 +307,7 @@
                         <ui:ToggleSwitch Margin="16,0,0,0" AutomationProperties.Name="Changes pictures" DockPanel.Dock="Right" IsChecked="{Binding ImageEdits}" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Changes pictures" />
-                            <TextBlock FontSize="12" Text="It can draw from the portrait, and so keeps the face best. Only some models were made for it" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12" Text="It can draw from the portrait, and so keeps the face best. Only some models were made for it, and some need a LoRA for it" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
                     <StackPanel Margin="0,8,0,8">

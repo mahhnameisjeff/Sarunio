@@ -1,3 +1,5 @@
+using Sarunio.Core.Models.Files;
+
 namespace Sarunio.Core.Models;
 
 public enum FitLevel
@@ -270,11 +272,12 @@ public static class FitEstimator
     /// </summary>
     /// <param name="drawing">The model itself and what it works with.</param>
     internal static long ImageBytes(long drawing, ModelSettings settings) =>
-        Math.Max(drawing + (settings.AddOns ?? []).Sum(a => File.Exists(a.Path) ? new FileInfo(a.Path).Length : 0), SizeOf(settings, "clipL", "clipG", "t5xxl", "llm", "llmVision")) + SizeOf(settings, "vae");
+        Math.Max(drawing + SizeOf(settings, "uncondModel") + (settings.AddOns ?? []).Sum(a => File.Exists(a.Path) ? new FileInfo(a.Path).Length : 0), SizeOf(settings, "clipL", "clipG", "t5xxl", "llm", "llmVision", "connectors"))
+            + SizeOf(settings, "vae");
 
     private static long SizeOf(ModelSettings settings, params string[] companions) => companions
         .Select(name => settings.EngineSettings?.GetValueOrDefault(name) is { ValueKind: System.Text.Json.JsonValueKind.String } value ? value.GetString() : null)
-        .Sum(path => path is not null && File.Exists(path) ? new FileInfo(path).Length : 0);
+        .OfType<string>().SelectMany(path => ModelFileInspector.ListOtherParts(path).Prepend(path)).Sum(path => File.Exists(path) ? new FileInfo(path).Length : 0);
 
     /// <summary>
     /// Decoder caches as whisper.cpp allocates them, plus 0.4 MB of buffers per unit of model width. That

@@ -124,6 +124,32 @@ public class ImageVersionTests
     [InlineData("hidream_o1_image_dev.safetensors", "hidream-o1-dev", "", "model.x_embedder.proj1.weight", "model.language_model.layers.0.self_attn.q_proj.weight")]
     [InlineData("ideogram-4.6-dev-Q4_K.gguf", "ideogram-4.6", "llm vae", "reference_latent_indicator.weight", "ref_latent_proj.weight", "embed_image_indicator.weight")]
     [InlineData("Nucleus-Image-Q5_1.gguf", "nucleus-image", "llm vae", "transformer_blocks.3.img_mlp.experts.gate_up_proj", "transformer_blocks.0.img_mod.1.weight")]
+    [InlineData("moss_image_sft_int8_convrot.safetensors", "moss-image", "llm tokenizer vae", "video_embedder.weight", "shared_block_modulation.weight")]
+    [InlineData("lens_bf16.safetensors", "lens", "llm tokenizer vae", "transformer_blocks.0.attn.norm_added_q.weight", "transformer_blocks.0.img_mlp.w1.weight", "transformer_blocks.0.img_mod.1.weight", "img_in.weight:128")]
+    [InlineData("lens_turbo_bf16.safetensors", "lens-few", "llm tokenizer vae", "transformer_blocks.0.attn.norm_added_q.weight", "transformer_blocks.0.img_mlp.w1.weight")]
+    [InlineData("llada-image-q8_0.gguf", "llada-image", "connectors llm tokenizer vae", "sigvq_embedder.1.weight", "x_pad_token", "cap_embedder.1.weight", "noise_refiner.0.x")]
+    [InlineData("llada-image-turbo-q8_0.gguf", "llada-image-few", "connectors llm tokenizer vae", "sigvq_embedder.1.weight")]
+    [InlineData("ming_image_0.2_design_int8_convrot.safetensors", "ming-image", "llm tokenizer vae", "cap_embedder.0.weight:2560", "noise_refiner.0.attention.qkv.weight")]
+    [InlineData("z_image_turbo-Q4_0.gguf", "z-image-turbo", "llm vae", "cap_embedder.0.weight:2560", "noise_refiner.0.attention.qkv.weight", "x_pad_token")]
+    [InlineData("model-1k-merge.safetensors", "z-image-l2p", "llm", "cap_embedder.0.weight:2560", "noise_refiner.0.attention.to_q.weight", "local_decoder.out_conv.weight")]
+    [InlineData("diffusion_pytorch_model.safetensors", "minit2i-b", "t5xxl", "net.img_embedder.proj1.weight", "net.double_blocks.0.img_norm1.weight:768")]
+    [InlineData("diffusion_pytorch_model.safetensors", "minit2i-l", "t5xxl", "net.img_embedder.proj1.weight", "net.double_blocks.0.img_norm1.weight:1248")]
+    [InlineData("model.safetensors", "iris", "llm", "y_embedder.layer_pool.weight", "modulation_cores.adaln_img.weight")]
+    [InlineData("iris-3b-turbo.safetensors", "iris-few", "llm", "y_embedder.layer_pool.weight", "modulation_cores.adaln_img.weight")]
+    [InlineData("fibo2_dev_int8_convrot.safetensors", "fibo-2", "llm llmVision vae", "perceiver.latent_queries", "noise_refiner.0.attention.q_norm.weight")]
+    [InlineData("fibo2_edit_turbo_int8_convrot.safetensors", "fibo-2-edit-turbo", "llm llmVision vae", "perceiver.latent_queries")]
+    [InlineData("mage_flow_int8_convrot.safetensors", "mage-flow", "llm vae", "transformer_blocks.0.img_mod.1.weight", "img_in.weight:128")]
+    [InlineData("mage_flow_edit_turbo_int8_convrot.safetensors", "mage-flow-edit-few", "llm llmVision vae", "transformer_blocks.0.img_mod.1.weight", "img_in.weight:128")]
+    [InlineData("sefi-image-5b-turbo.Q4_1.gguf", "sefi-image-few", "llm vae", "dual_time_embed.semantic_embedder.linear_1.weight", "double_stream_modulation_img.lin.weight", "txt_in.weight:7680")]
+    [InlineData("minimax_h3_image_pruned-Q2_K.gguf", "minimax-h3-image", "llm vae", "video_patch_proj.weight", "condition_proj.weight:5120", "adaln_t_table:8")]
+    [InlineData("p-h3-image_int8_convrot.safetensors", "p-h3-image", "llm vae", "video_patch_proj.weight", "condition_proj.weight:5120", "audio_patch_proj.weight", "adaln_t_table:16")]
+    [InlineData("ideogram4-Q8_0.gguf", "ideogram-4", "llm uncondModel vae", "embed_image_indicator.weight")]
+    [InlineData("model-00001-of-00008.safetensors", "sensenova-u1.5", "", "language_model.model.layers.0.self_attn.q_proj_mot_gen.weight")]
+    [InlineData("boogu_image_edit_turbo_bf16.safetensors", "boogu-image-edit-few", "llm llmVision vae", "double_stream_layers.0.img_instruct_attn.processor.img_to_q.weight")]
+    [InlineData("sdxs.safetensors", "sdxs", "clipL vae", "input_blocks.0.0.weight:4", "output_blocks.3.0.in_layers.0.weight")]
+    [InlineData("bk-sdm-tiny.safetensors", "sd1", "clipL vae", "input_blocks.0.0.weight:4", "output_blocks.3.0.in_layers.0.weight", "output_blocks.7.1.proj_in.weight")]
+    [InlineData("diffusion_pytorch_model.safetensors", "sd1", "clipL vae", "down_blocks.0.attentions.0.transformer_blocks.0.attn2.to_k.weight:768", "up_blocks.1.resnets.0.conv1.weight")]
+    [InlineData("diffusion_pytorch_model.safetensors", "sdxl", "clipG clipL vae", "down_blocks.1.attentions.0.transformer_blocks.0.attn2.to_k.weight:2048", "up_blocks.1.resnets.0.conv1.weight")]
     [InlineData("Flex.2-preview.safetensors", "flex2", "clipL t5xxl vae", "double_blocks.0.img_attn.qkv.weight", "guidance_in.in_layer.weight", "img_in.weight:196")]
     [InlineData("flux1-dev.safetensors", "flux1-dev", "clipL t5xxl vae", "single_transformer_blocks.0.attn.to_q.weight", "time_text_embed.guidance_embedder.linear_1.weight", "context_embedder.weight:4096")]
     public void Families_AreKnownByTheirMarks_AndSayWhichFilesTheyNeed(string file, string id, string needed, params string[] tensors)
@@ -142,26 +168,34 @@ public class ImageVersionTests
     [InlineData("inpainting", "input_blocks.0.0.weight", 9, "label_emb.0.0.weight")]
     [InlineData("inpainting", "img_in.weight", 384, "double_blocks.0.img_attn.qkv.weight")]
     [InlineData("after another picture", "img_in.weight", 128, "double_blocks.0.img_attn.qkv.weight")]
+    [InlineData("inpainting", "conv_in.weight", 9, "down_blocks.0.attentions.0.transformer_blocks.0.attn2.to_k.weight:768", "up_blocks.0.x")]
+    [InlineData("apart into layers", "time_text_embed.addition_t_embedding.weight", 8, "transformer_blocks.0.img_mod.1.weight")]
+    [InlineData("again, larger", "net.lq_proj.latent_proj.0.weight", 32)]
+    [InlineData("how far away", "depth_reducer.weight", 3, "pixel.y_embedder.layer_pool.weight", "pixel.modulation_cores.adaln_img.weight")]
+    [InlineData("makes films", "adaln_t_table", 8, "video_patch_proj.weight", "condition_proj.weight", "audio_patch_proj.weight")]
+    [InlineData("makes films", "head.modulation", 8, "blocks.0.cross_attn.norm_k.weight", "patch_embedding.weight")]
+    [InlineData("makes films", "txt_in.individual_token_refiner.blocks.0.norm1.weight", 8, "double_blocks.0.img_attn.qkv.weight")]
+    [InlineData("cannot read", "time_in_sem.in_layer.weight", 256, "double_blocks.0.x", "double_stream_modulation_img.lin.weight")]
+    [InlineData("Lumina 2", "cap_embedder.0.weight", 2304, "noise_refiner.0.attention.qkv.weight")]
+    [InlineData(null, "cap_embedder.0.weight", 2560, "noise_refiner.0.attention.qkv.weight")]
     [InlineData(null, "img_in.weight", 64, "double_blocks.0.img_attn.qkv.weight")]
     [InlineData(null, "img_in.weight", 128, "model.diffusion_model.double_stream_modulation_img.lin.weight")]
     [InlineData(null, "input_blocks.0.0.weight", 4, "label_emb.0.0.weight")]
-    public async Task Versions_ThatCannotDrawFromWords_AreRefused(string? problem, string input, int width, string other)
+    public async Task Versions_ThatCannotDrawFromWords_AreRefused(string? problem, string input, int width, params string[] others)
     {
         using var files = new TestModelFiles();
         var isPart = input.StartsWith("input_blocks", StringComparison.Ordinal);
-        var gguf = files.WriteGguf("x.gguf", new Dictionary<string, object>(), (input, isPart ? [3, 3, width, 2] : [width, 2], 16), (other, [8], 16));
-        var safetensors = files.WriteSafetensors("x.safetensors", JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            [input] = new { dtype = "F16", shape = isPart ? [2, width, 3, 3] : new[] { 2, width }, data_offsets = new[] { 0, 16 } },
-            [other] = new { dtype = "F16", shape = new[] { 8 }, data_offsets = new[] { 0, 16 } },
-        }), 16);
+        var rest = others.Select(o => o.Split(':')).ToDictionary(o => o[0], o => o.Length > 1 ? int.Parse(o[1]) : 8);
+        var gguf = files.WriteGguf("x.gguf", new Dictionary<string, object>(), [(input, isPart ? [3, 3, width, 2] : [width, 2], 16), .. rest.Select(o => (o.Key, new long[] { o.Value }, 16))]);
+        var tensors = rest.ToDictionary(o => o.Key, o => (object)new { dtype = "F16", shape = new[] { o.Value }, data_offsets = new[] { 0, 16 } });
+        tensors[input] = new { dtype = "F16", shape = isPart ? [2, width, 3, 3] : new[] { 2, width }, data_offsets = new[] { 0, 16 } };
+        var safetensors = files.WriteSafetensors("x.safetensors", JsonSerializer.Serialize(tensors), 16);
         foreach (var file in new[] { gguf, safetensors })
         {
             var info = await ModelFileInspector.InspectAsync(file, TestContext.Current.CancellationToken);
-            Assert.Equal(ModelRole.Image, info.Role);
             if (problem is null)
             {
-                Assert.Null(info.Problem);
+                Assert.Equal((ModelRole.Image, null), (info.Role, info.Problem));
             }
             else
             {
@@ -181,6 +215,10 @@ public class ImageVersionTests
         Assert.False(Ask(ImageModelFamily.QwenImage21, "qwen-image-2.1-turbo", new() { Steps = 6 }).ContainsKey("sample.sigmas"));
         Assert.False(Ask(ImageModelFamily.QwenImage21, "qwen-image-2.1-turbo", new() { Schedule = "simple" }).ContainsKey("sample.sigmas"));
 
+        // Their makers name the noise for every step too, one number more than there are steps.
+        Assert.All(new[] { Ask(ImageModelFamily.MiniMaxH3Image, "minimax-h3-image"), Ask(ImageModelFamily.PH3Image, "p-h3-image") }, asked =>
+            Assert.Equal((long)asked["sample.steps"] + 1, Assert.IsAssignableFrom<IReadOnlyList<double>>(asked["sample.sigmas"]).Count));
+
         // They have no small version of the picture that could be drawn again larger, or be turned into pixels piece by piece.
         var pixels = Ask(ImageModelFamily.ChromaRadiance, "chroma-radiance", new() { Size = 1536 });
         Assert.False(pixels.ContainsKey("hires.enabled") || pixels.ContainsKey("vae_tiling.enabled"));
@@ -190,6 +228,22 @@ public class ImageVersionTests
             Assert.Contains(v.Sampler, ImageQualities.Samplers.Select(s => s.Id));
             Assert.True(v.Schedule is null || ImageQualities.Schedules.Any(s => s.Id == v.Schedule), v.Id);
         });
+    }
+
+    /// <summary>It has the names of Z-Image, and only a note for another program tells it apart.</summary>
+    [Fact]
+    public async Task MingImageForLayers_IsRefused()
+    {
+        using var files = new TestModelFiles();
+        string Write(string name, Dictionary<string, string> notes) => files.WriteSafetensors(name, JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["__metadata__"] = notes,
+            ["noise_refiner.0.attention.qkv.weight"] = new { dtype = "F16", shape = new[] { 8 }, data_offsets = new[] { 0, 16 } },
+            ["x_pad_token"] = new { dtype = "F16", shape = new[] { 8 }, data_offsets = new[] { 0, 16 } },
+        }), 16);
+        var layers = await ModelFileInspector.InspectAsync(Write("a.safetensors", new() { ["config"] = """{"transformer": {"image_model": "ming_image"}}""" }), TestContext.Current.CancellationToken);
+        Assert.Contains("apart into layers", layers.Problem);
+        Assert.Null((await ModelFileInspector.InspectAsync(Write("b.safetensors", []), TestContext.Current.CancellationToken)).Problem);
     }
 
     /// <summary>A file that was given another name still says what it is, in both formats.</summary>

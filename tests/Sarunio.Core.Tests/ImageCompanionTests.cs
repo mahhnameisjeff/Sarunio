@@ -20,6 +20,9 @@ public class ImageCompanionTests
     [InlineData(ImageModelFamily.StableDiffusion1, false, true, "the text encoder CLIP-L")]
     [InlineData(ImageModelFamily.ZImage, false, false, "a VAE and a text encoder")]
     [InlineData(ImageModelFamily.StableDiffusionXl, true, false, "a VAE")]
+    [InlineData(ImageModelFamily.MossImage, false, false, "the VAE of FLUX.2, the text encoder Qwen3.5 9B and the word list of the text encoder, called “tokenizer.json”")]
+    [InlineData(ImageModelFamily.MiniT2I, false, false, "the text encoder FLAN-T5 Large")]
+    [InlineData(ImageModelFamily.Ideogram4, false, false, "its second half, for drawing without words, the VAE of FLUX.2 and the text encoder Qwen3-VL 8B")]
     public void Problem_NamesWhatIsMissing(ImageModelFamily family, bool hasEncoder, bool hasVae, string missing) =>
         Assert.Contains($"It also needs {missing}:", ImageCompanions.FindProblem(Shape(family, hasEncoder, hasVae), new()));
 
@@ -30,6 +33,12 @@ public class ImageCompanionTests
     [InlineData(ImageModelFamily.StableDiffusionXl, true, true, "sdxl.safetensors", "", "vae clipL clipG")]
     [InlineData(ImageModelFamily.QwenImage, false, false, "qwen-image.gguf", "vae llm", "llmVision")]
     [InlineData(ImageModelFamily.QwenImage, false, false, "qwen-image-edit.gguf", "vae llm llmVision", "")]
+    [InlineData(ImageModelFamily.MossImage, false, false, "moss.gguf", "vae llm tokenizer", "llmVision")]
+    [InlineData(ImageModelFamily.LladaImage, false, false, "llada.gguf", "vae llm tokenizer connectors", "")]
+    [InlineData(ImageModelFamily.PH3Image, false, false, "p-h3.gguf", "vae llm", "llmVision connectors")]
+    [InlineData(ImageModelFamily.Ideogram4, false, false, "ideogram4.gguf", "uncondModel vae llm", "")]
+    [InlineData(ImageModelFamily.SenseNovaU1, true, false, "model-00001-of-00008.safetensors", "", "")]
+    [InlineData(ImageModelFamily.Other, false, false, "x.gguf", "vae clipL clipG t5xxl llm", "llmVision")]
     public void Files_AreRequired_WhenTheModelHasNoSuchPart(ImageModelFamily family, bool hasEncoder, bool hasVae, string name, string required, string optional)
     {
         var shape = Shape(family, hasEncoder, hasVae);
@@ -87,8 +96,9 @@ public class ImageCompanionTests
             ImageModelFamily.Flux2 => ("double_blocks.0.double_stream_modulation_img.lin.weight", "txt_in.weight"),
             ImageModelFamily.Flux3 => ("emb_in.image.weight", "txt_in.weight"),
             ImageModelFamily.QwenImage => ("transformer_blocks.0.img_mod.1.weight", "txt_in.weight"),
-            _ => ("noise_refiner.0.attention.qkv.weight", "cap_embedder.0.weight"),
+            _ => ("noise_refiner.0.x_pad_token", "cap_embedder.0.weight"),
         };
+
         // The two formats list the sizes of a tensor in opposite order.
         var gguf = files.WriteGguf("image.gguf", new Dictionary<string, object>(), (marker, [8], 16), (reader, [reads, 8], 16));
         var safetensors = files.WriteSafetensors("image.safetensors", JsonSerializer.Serialize(new Dictionary<string, object>
@@ -105,6 +115,118 @@ public class ImageCompanionTests
             Assert.True(fits || problem!.StartsWith("“encoder.gguf” is not the text encoder of this image model", StringComparison.Ordinal), problem);
         }
     }
+
+    /// <summary>Text encoders are often safetensors files, and those say what they are only by the names in them.</summary>
+    [Theory]
+    [InlineData(ImageModelFamily.MossImage, null, 4096, "model.language_model.layers.0.linear_attn.norm.weight", "model.visual.blocks.0.x")]
+    [InlineData(ImageModelFamily.MossImage, "needs Qwen3.5 9B", 2560, "model.visual.deepstack_merger_list.0.norm.weight")]
+    [InlineData(ImageModelFamily.MossImage, "needs Qwen3.5 9B", 4096, "model.layers.0.self_attn.q_norm.weight")]
+    [InlineData(ImageModelFamily.Flux3, "needs Qwen3-VL 4B", 4096, "model.language_model.layers.0.linear_attn.norm.weight")]
+    [InlineData(ImageModelFamily.Flux3, null, 2560, "model.layers.0.self_attn.q_norm.weight")]
+    [InlineData(ImageModelFamily.MiniMaxH3Image, null, 5120, "visual.deepstack_merger_list.0.norm.weight")]
+    [InlineData(ImageModelFamily.MiniMaxH3Image, "with a connector file", 2560, "visual.deepstack_merger_list.0.norm.weight")]
+    [InlineData(ImageModelFamily.MiniMaxH3Image, null, 2560, "visual.deepstack_merger_list.0.norm.weight", "text_connector.proj.weight")]
+    [InlineData(ImageModelFamily.MiniMaxH3Image, "whose name starts with “mmproj”", 5120, "model.layers.0.self_attn.q_norm.weight")]
+    [InlineData(ImageModelFamily.MingImage, null, 2048, "thinker.layers.0.x", "connector.layers.0.x")]
+    [InlineData(ImageModelFamily.MingImage, "needs Ling-mini 2.0 of Ming-Image", 2048, "model.layers.0.x")]
+    [InlineData(ImageModelFamily.Lens, "2560 numbers long", 2560, "layers.0.x")]
+    [InlineData(ImageModelFamily.MiniT2I, null, 1024, "encoder.block.0.x")]
+    [InlineData(ImageModelFamily.MiniT2I, "The right one is the text encoder FLAN-T5 Large", 4096, "encoder.block.0.x")]
+    public void SafetensorsEncoder_HasToFitTheImageModel(ImageModelFamily family, string? problem, int width, params string[] names)
+    {
+        using var files = new TestModelFiles();
+        var tensors = names.ToDictionary(n => n, _ => (object)new { dtype = "I8", shape = new[] { 4 }, data_offsets = new[] { 0, 16 } });
+        tensors[family == ImageModelFamily.MiniT2I ? "shared.weight" : "model.embed_tokens.weight"] = new { dtype = "I8", shape = new[] { 9, width }, data_offsets = new[] { 0, 16 } };
+        var encoder = files.WriteSafetensors("words.safetensors", JsonSerializer.Serialize(tensors), 16);
+        var needed = family switch { ImageModelFamily.MossImage => 4096, ImageModelFamily.Flux3 => 2560, ImageModelFamily.MiniMaxH3Image => 5120, ImageModelFamily.MingImage => 2048, ImageModelFamily.Lens => 2880, _ => 1024 };
+        var shape = Shape(family) with { EncoderWidth = needed };
+        var settings = Choose(new(), shape, (family == ImageModelFamily.MiniT2I ? "t5xxl" : "llm", encoder), ("vae", AnyFile), ("tokenizer", WriteTokenizer(files)));
+        var found = ImageCompanions.FindProblem(shape, settings, "model.gguf");
+        if (problem is null)
+        {
+            Assert.Null(found);
+        }
+        else
+        {
+            Assert.Contains(problem, found);
+        }
+    }
+
+    [Fact]
+    public void Tokenizer_IsNotTheSmallFileBesideIt()
+    {
+        using var files = new TestModelFiles();
+        var shape = Shape(ImageModelFamily.Lens);
+        var settings = Choose(new(), shape, ("llm", AnyFile), ("vae", AnyFile));
+        Assert.Contains("the word list of the text encoder", ImageCompanions.FindProblem(shape, settings));
+        Assert.Contains("“tokenizer_config.json” is not a list of words", ImageCompanions.FindProblem(shape, Choose(settings, shape, ("tokenizer", files.Write("tokenizer_config.json", "{}"u8.ToArray())))));
+        Assert.Contains("is not a list of words", ImageCompanions.FindProblem(shape, Choose(settings, shape, ("tokenizer", files.Write("model.bin", new byte[300_000])))));
+        Assert.Null(ImageCompanions.FindProblem(shape, Choose(settings, shape, ("tokenizer", WriteTokenizer(files)))));
+    }
+
+    /// <summary>What it can do then depends on a file that comes in two kinds.</summary>
+    [Fact]
+    public void LladaImage_ChangesPictures_WhenItsConnectorSees()
+    {
+        using var files = new TestModelFiles();
+        var shape = Shape(ImageModelFamily.LladaImage);
+        string Write(string name, string tensor) => files.WriteSafetensors(name, JsonSerializer.Serialize(new Dictionary<string, object> { [tensor] = new { dtype = "F16", shape = new[] { 8 }, data_offsets = new[] { 0, 16 } } }), 16);
+        var settings = Choose(new(), shape, ("llm", AnyFile), ("vae", AnyFile), ("tokenizer", WriteTokenizer(files)));
+        Assert.Contains("its connector file", ImageCompanions.FindProblem(shape, settings));
+
+        var blind = Choose(settings, shape, ("connectors", Write("llada-image-connectors.safetensors", "queryformer.x")));
+        Assert.Equal((false, null), (ImageCompanions.Edits(null, shape, blind), ImageCompanions.FindProblem(shape, blind)));
+        Assert.Contains("cannot see pictures", ImageCompanions.FindProblem(shape, ImageCompanions.WithEdits(blind, true)));
+
+        var seeing = Choose(settings, shape, ("connectors", Write("llada-image-connectors-edit.safetensors", "sigvq.x")));
+        Assert.Equal((true, null), (ImageCompanions.Edits(null, shape, seeing), ImageCompanions.FindProblem(shape, seeing)));
+    }
+
+    [Theory]
+    [InlineData(ImageModelFamily.MossImage, "armV5-moss-edit-lora.safetensors", 1, true)]
+    [InlineData(ImageModelFamily.MossImage, "armV5-moss-edit-lora.safetensors", 0, false)]
+    [InlineData(ImageModelFamily.MossImage, "ink.safetensors", 1, false)]
+    [InlineData(ImageModelFamily.Krea2, "krea2_identity_edit_v1_1_r64.safetensors", 1, true)]
+    [InlineData(ImageModelFamily.Lens, "some-edit.safetensors", 1, false)]
+    public void AddOn_CanLetAModelChangePictures(ImageModelFamily family, string addOn, double strength, bool edits)
+    {
+        var settings = ImageAddOns.With(new(), [new ImageAddOn("C:/x/" + addOn) { Strength = strength }]);
+        Assert.Equal(edits, ImageCompanions.Edits("model.gguf", Shape(family), settings));
+        Assert.Equal(family != ImageModelFamily.Lens, ImageCompanions.CanEdit(Shape(family)));
+        Assert.False(ImageCompanions.Edits("model.gguf", Shape(family), ImageCompanions.WithEdits(settings, false)));
+    }
+
+    [Fact]
+    public void Names_SayWhichFileItHasToBe()
+    {
+        string NamesFor(ImageModelFamily family) => string.Join("; ", ImageCompanions.ListFor(Shape(family) with { EncoderWidth = 2048 }, new()).Select(c => c.Name));
+        Assert.Equal("VAE of FLUX.2; Text encoder Qwen3-VL 2B", NamesFor(ImageModelFamily.SefiImage));
+        Assert.Equal("Text encoder FLAN-T5 Large", NamesFor(ImageModelFamily.MiniT2I));
+        Assert.Equal("VAE; Text encoder CLIP-L", NamesFor(ImageModelFamily.StableDiffusion1));
+    }
+
+    /// <summary>Large text encoders are shared in parts, and the engine finds the others beside the first.</summary>
+    [Fact]
+    public void SplitEncoder_HasToBeComplete()
+    {
+        using var files = new TestModelFiles();
+        var json = JsonSerializer.Serialize(new Dictionary<string, object> { ["model.embed_tokens.weight"] = new { dtype = "I8", shape = new[] { 1, 2880 }, data_offsets = new[] { 0, 16 } } });
+        var first = files.WriteSafetensors("model-00001-of-00002.safetensors", json, 16);
+        var shape = Shape(ImageModelFamily.Lens) with { EncoderWidth = 2880 };
+        string? Problem(string encoder) => ImageCompanions.FindProblem(shape, Choose(new(), shape, ("llm", encoder), ("vae", AnyFile), ("tokenizer", WriteTokenizer(files))));
+
+        Assert.Contains("“model-00002-of-00002.safetensors” is missing beside it", Problem(first));
+        var second = files.WriteSafetensors("model-00002-of-00002.safetensors", json.Replace("embed_tokens", "norm"), 16);
+        Assert.Contains("“model.safetensors.index.json” is missing beside it", Problem(first));
+        files.Write("model.safetensors.index.json", "{}"u8.ToArray());
+        Assert.Null(Problem(first));
+        Assert.Contains("Choose the first part", Problem(second));
+    }
+
+    private static ModelSettings Choose(ModelSettings settings, ImageModelShape shape, params (string Setting, string Path)[] files) =>
+        files.Aggregate(settings, (s, f) => ImageCompanions.ListFor(shape, new()).SingleOrDefault(c => c.Setting == f.Setting) is { } file ? ImageCompanions.With(s, file, f.Path) : s);
+
+    private static string WriteTokenizer(TestModelFiles files) => files.Write("tokenizer.json", [(byte)'{', .. new byte[300_000]]);
 
     /// <summary>Without it the engine would draw, but not see the portrait.</summary>
     [Fact]

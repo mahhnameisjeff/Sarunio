@@ -64,7 +64,9 @@ public static partial class ImageVersions
     /// <summary>Within a family the first that fits counts, so the usual version is the last one.</summary>
     private static readonly ImageVersion[] All =
     [
+        new(ImageModelFamily.StableDiffusion1, "sdxs", "SDXS", 512, 1, 1) { IsFewStep = true, Contents = "sdxs" },
         .. WithFewSteps(new(ImageModelFamily.StableDiffusion1, "sd1", "Stable Diffusion 1.x", 512, 25, 7.5, "euler_a"), 6, isStableDiffusion: true),
+        new(ImageModelFamily.StableDiffusion2, "sdxs-0.9", "SDXS 0.9", 512, 1, 1) { IsFewStep = true, Contents = "sdxs" },
         new(ImageModelFamily.StableDiffusion2, "sd2-turbo", "SD Turbo", 512, 4, 1) { IsFewStep = true, Names = FewSteps() },
         new(ImageModelFamily.StableDiffusion2, "sd2-768", "Stable Diffusion 2.x, 768 pixels", 768, 25, 7.5, "euler_a") { Names = Pixels768() },
         new(ImageModelFamily.StableDiffusion2, "sd2", "Stable Diffusion 2.x", 512, 25, 7.5, "euler_a"),
@@ -128,17 +130,49 @@ public static partial class ImageVersions
         new(ImageModelFamily.OvisImage, "ovis-image", "Ovis-Image", 1024, 20, 5),
         .. WithFewSteps(new(ImageModelFamily.LongCat, "longcat-image-edit", "LongCat-Image Edit", 1024, 20, 4.5) { Edits = true, Names = Edit() }, 8),
         .. WithFewSteps(new(ImageModelFamily.LongCat, "longcat-image", "LongCat-Image", 1024, 20, 4), 8),
-        new(ImageModelFamily.BooguImage, "boogu-image-edit", "Boogu Image Edit", 1024, 20, 5) { Edits = true, Names = Edit() },
-        new(ImageModelFamily.BooguImage, "boogu-image", "Boogu Image", 1024, 20, 4),
+        .. WithFewSteps(new(ImageModelFamily.BooguImage, "boogu-image-edit", "Boogu Image Edit", 1024, 20, 5) { Edits = true, Names = Edit() }, 4),
+        .. WithFewSteps(new(ImageModelFamily.BooguImage, "boogu-image", "Boogu Image", 1024, 20, 4), 4),
         new(ImageModelFamily.HiDreamO1, "hidream-o1-dev", "HiDream-O1-Image Dev", 1024, 20, 1) { Edits = true, DrawsPixels = true, Names = Dev() },
         new(ImageModelFamily.HiDreamO1, "hidream-o1", "HiDream-O1-Image", 1024, 20, 5) { Edits = true, DrawsPixels = true },
         new(ImageModelFamily.Ideogram46, "ideogram-4.6", "Ideogram 4.6", 1024, 12, 1) { Edits = true, Schedule = "logit_normal" },
+        new(ImageModelFamily.Ideogram4, "ideogram-4", "Ideogram 4", 1024, 20, 7),
         new(ImageModelFamily.Nucleus, "nucleus-image", "Nucleus-Image", 768, 24, 4.5),
+        new(ImageModelFamily.MossImage, "moss-image", "MOSS-Image", 1024, 20, 3) { FlowShift = 5 },
+        .. WithFewSteps(new(ImageModelFamily.Lens, "lens", "Lens", 1024, 20, 5), 4),
+        .. WithFewSteps(new(ImageModelFamily.LladaImage, "llada-image", "LLaDA-Image", 1024, 20, 5) { Edits = true }, 4),
+        new(ImageModelFamily.MingImage, "ming-image", "Ming-Image", 1024, 12, 1),
+
+        // The recipe of the engine has no numbers for it. These are from its guide (docs/models/z_image_l2p.md there).
+        new(ImageModelFamily.ZImageL2P, "z-image-l2p", "Z-Image L2P", 1024, 30, 2) { DrawsPixels = true },
+        new(ImageModelFamily.MiniT2I, "minit2i-l", "MiniT2I L/16", 512, 20, 6) { DrawsPixels = true, Contents = "large" },
+        new(ImageModelFamily.MiniT2I, "minit2i-b", "MiniT2I B/16", 512, 20, 2.5) { DrawsPixels = true, Contents = "base" },
+
+        // The file for few steps is called "model" like the other one, so the user has to say which it is.
+        .. WithFewSteps(new(ImageModelFamily.Iris, "iris", "Iris 3B", 1024, 20, 3) { DrawsPixels = true }, 4),
+        new(ImageModelFamily.Fibo2, "fibo-2-edit-turbo", "Fibo 2.0 Edit Turbo", 1024, 4, 1) { IsFewStep = true, Edits = true, Names = FewSteps() },
+        new(ImageModelFamily.Fibo2, "fibo-2", "Fibo 2.0", 1024, 20, 5) { Edits = true },
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow-edit", "Mage-Flow Edit", 1024, 20, 5) { Edits = true, Names = Edit() }, 4),
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow", "Mage-Flow", 1024, 20, 5), 4),
+        .. WithFewSteps(new(ImageModelFamily.SefiImage, "sefi-image", "SeFi-Image", 1024, 20, 4), 4),
+        new(ImageModelFamily.MiniMaxH3Image, "minimax-h3-image", "MiniMax-H3-Image", 1024, 6, 1)
+        {
+            IsFewStep = true, Edits = true, Noise = [1, 0.9675236940383911, 0.8875485062599182, 0.75, 0.5327739119529724, 0.23200887441635132, 0],
+        },
+        new(ImageModelFamily.PH3Image, "p-h3-image", "P-H3-Image", 1024, 8, 1)
+        {
+            IsFewStep = true, Edits = true, Noise = [1, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923, 0.810083, 0.528718, 0],
+        },
+        new(ImageModelFamily.SenseNovaU1, "sensenova-u1.5", "SenseNova U1.5", 1024, 20, 4) { FlowShift = 3, DrawsPixels = true },
     ];
 
     /// <summary>What the file may be, as far as its contents tell. Empty for a model that is not known.</summary>
-    public static IReadOnlyList<ImageVersion> ListFor(ImageModelShape shape) =>
-        [.. All.Where(v => v.Family == shape.Family && (v.Contents is null || shape.Contents is null || v.Contents == shape.Contents))];
+    public static IReadOnlyList<ImageVersion> ListFor(ImageModelShape shape)
+    {
+        var family = All.Where(v => v.Family == shape.Family).ToList();
+        return shape.Contents is null ? family
+            : family.Exists(v => v.Contents == shape.Contents) ? family.FindAll(v => v.Contents == shape.Contents)
+            : family.FindAll(v => v.Contents is null);
+    }
 
     /// <summary>What the file is most likely, from its contents and its name.</summary>
     /// <param name="path">Null when it is not known.</param>

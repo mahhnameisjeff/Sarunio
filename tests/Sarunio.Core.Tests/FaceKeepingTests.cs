@@ -141,6 +141,10 @@ public sealed class FaceKeepingTests
     [InlineData("flux1-Kontext-dev.gguf", ImageModelFamily.Flux, true)]
     [InlineData("qwen-image-Q4_0.gguf", ImageModelFamily.QwenImage, false)]
     [InlineData("Qwen-Image-Edit-2511-Q4_0.gguf", ImageModelFamily.QwenImage, true)]
+    [InlineData("mage_flow_edit_turbo_int8_convrot.safetensors", ImageModelFamily.MageFlow, true)]
+    [InlineData("mage_flow_turbo_int8_convrot.safetensors", ImageModelFamily.MageFlow, false)]
+    [InlineData("minimax_h3_image_pruned-Q4_K_M.gguf", ImageModelFamily.MiniMaxH3Image, true)]
+    [InlineData("moss_image_sft_int8_convrot.safetensors", ImageModelFamily.MossImage, false)]
     [InlineData("edit.safetensors", ImageModelFamily.StableDiffusionXl, false)]
     public void Editing_IsKnownFromTheFamily_OrTheName(string file, ImageModelFamily family, bool expected)
     {
@@ -170,7 +174,8 @@ public sealed class FaceKeepingTests
         string[] qwen = ["transformer_blocks.0.img_mod.1.weight", "img_in.weight", "txt_in.weight"];
         ImageModelShape Describe(long pictureWidth) => ImageModelReader.Describe(qwen, name => name == "img_in.weight" ? pictureWidth : 3584)!;
         Assert.Equal((ImageModelFamily.QwenImage, 3584L), (Describe(64).Family, Describe(64).EncoderWidth));
-        Assert.Equal(ImageModelFamily.Other, Describe(128).Family);
+        Assert.Equal(ImageModelFamily.MageFlow, Describe(128).Family);
+        Assert.Equal(ImageModelFamily.Other, Describe(256).Family);
     }
 
     [Fact]

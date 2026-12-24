@@ -167,13 +167,15 @@ internal sealed unsafe class Engine : IDisposable
 
     private static Picture Read(nint image)
     {
-        if (image == 0 || Native.sd_tensor_type(image) != Native.Bytes || Native.sd_tensor_rank(image) != 3 || Native.sd_tensor_dim(image, 0) != 3)
+        var colours = image == 0 || Native.sd_tensor_type(image) != Native.Bytes || Native.sd_tensor_rank(image) != 3 ? 0 : Native.sd_tensor_dim(image, 0);
+        if (colours is not (3 or 4))
         {
             throw new DrawingException("The engine gave back something that is not a picture.");
         }
 
         var (width, height) = ((int)Native.sd_tensor_dim(image, 1), (int)Native.sd_tensor_dim(image, 2));
-        return new Picture(width, height, new ReadOnlySpan<byte>(Native.sd_tensor_data(image), checked((int)Native.sd_tensor_byte_size(image))).ToArray());
+        var pixels = new ReadOnlySpan<byte>(Native.sd_tensor_data(image), checked((int)Native.sd_tensor_byte_size(image)));
+        return new Picture(width, height, colours == 4 ? Picture.OnWhite(pixels) : pixels.ToArray());
     }
 
     /// <param name="option">The option that was being set, if any.</param>

@@ -507,12 +507,41 @@ public sealed class ModelMoverTests : IDisposable
         Assert.Equal([@"C:\m\voice.onnx.json"], piper.FindCompanions(@"C:\m\voice.onnx"));
     }
 
+    /// <summary>The settings name only its first part, and the engine finds the others beside that.</summary>
+    [Fact]
+    public async Task SplitTextEncoder_MovesWithAllOfItsParts()
+    {
+        await SetUpAsync();
+        string[] parts = ["reader-00001-of-00002.safetensors", "reader-00002-of-00002.safetensors", "reader.safetensors.index.json"];
+        foreach (var (name, size) in parts.Zip([300, 200, 10]))
+        {
+            await File.WriteAllBytesAsync(Path.Combine(Models, name), new byte[size], Ct);
+        }
+
+        var library = await LoadAsync();
+        var art = library.Find("art")!;
+        await library.UpdateAsync(art with { Settings = art.Settings with { EngineSettings = Settings(("llm", parts[0])) } }, Ct);
+
+        // The memory it takes is that of all parts too.
+        Assert.Equal(510, FitEstimator.ImageBytes(100, library.Find("art")!.Settings));
+
+        var first = await ChooseAsync("first");
+        await (await MoverAsync()).MoveAsync(first, null, Ct);
+        Assert.All(parts, p => Assert.Equal((true, false), (File.Exists(Path.Combine(first.FullPath, p)), File.Exists(Path.Combine(Models, p)))));
+        Assert.Contains(Path.Combine(first.FullPath, parts[0]), (await LoadAsync()).Find("art")!.ListFiles());
+    }
+
     [Fact]
     public void PartsOfASplitModel_AreKnownByName()
     {
         Assert.Equal([@"C:\m\big-00002-of-00003.gguf", @"C:\m\big-00003-of-00003.gguf"], ModelFileInspector.ListOtherParts(@"C:\m\big-00001-of-00003.gguf"));
         Assert.Empty(ModelFileInspector.ListOtherParts(@"C:\m\big-00002-of-00003.gguf"));
         Assert.Empty(ModelFileInspector.ListOtherParts(@"C:\m\big.gguf"));
+
+        // With safetensors files there is also a list that says which part holds what.
+        Assert.Equal([@"C:\m\big-00002-of-00002.safetensors", @"C:\m\big.safetensors.index.json"], ModelFileInspector.ListOtherParts(@"C:\m\big-00001-of-00002.safetensors"));
+        Assert.Equal(@"C:\m\big.safetensors.index.json", ModelFileInspector.FindListOfParts(@"C:\m\big-00001-of-00002.safetensors"));
+        Assert.Null(ModelFileInspector.FindListOfParts(@"C:\m\big.safetensors"));
     }
 
     private static void CopyFolder(string from, string to)

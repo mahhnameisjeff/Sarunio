@@ -160,7 +160,37 @@ public enum ImageModelFamily
     /// <summary>Holds everything it needs in one file, and draws pixels.</summary>
     HiDreamO1,
 
-    /// <summary>Ideogram 4.6. The one before, 4, comes in two halves and is not supported.</summary>
+    /// <summary>Ideogram 4.6. The one before is <see cref="Ideogram4"/>.</summary>
     Ideogram46,
     Nucleus,
+
+    /// <summary>MOSS-Image. It changes pictures only with an add-on that was made for that.</summary>
+    MossImage,
+    Lens,
+
+    /// <summary>LLaDA-Image. It changes pictures when its connectors can see.</summary>
+    LladaImage,
+
+    /// <summary>Ming-Image. Its pictures can have parts that nothing is drawn on.</summary>
+    MingImage,
+
+    /// <summary>Z-Image that draws pixels, so it takes no VAE.</summary>
+    ZImageL2P,
+    MiniT2I,
+    Iris,
+    Fibo2,
+    MageFlow,
+    SefiImage,
+
+    /// <summary>MiniMax-H3 as made for pictures. The one for films is not supported.</summary>
+    MiniMaxH3Image,
+
+    /// <summary>MiniMax-H3 as others made it for pictures.</summary>
+    PH3Image,
+
+    /// <summary>Ideogram 4, which comes in two halves: one draws with the words, and one without them.</summary>
+    Ideogram4,
+
+    /// <summary>Holds everything it needs, in a folder of its own, and draws pixels.</summary>
+    SenseNovaU1,
 }

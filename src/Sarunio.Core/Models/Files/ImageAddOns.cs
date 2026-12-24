@@ -48,7 +48,7 @@ public static partial class ImageAddOns
 
     /// <summary>The layers of all others have the names and widths of one of these, so an add-on for them looks as if it was made for that.</summary>
     private static bool IsToldApart(ImageModelFamily family) => family is ImageModelFamily.StableDiffusion1 or ImageModelFamily.StableDiffusion2 or ImageModelFamily.StableDiffusionXl
-        or ImageModelFamily.StableDiffusion3 or ImageModelFamily.Flux or ImageModelFamily.Flux2 or ImageModelFamily.Flux3 or ImageModelFamily.ZImage or ImageModelFamily.QwenImage;
+        or ImageModelFamily.StableDiffusion3 or ImageModelFamily.Flux or ImageModelFamily.Flux2 or ImageModelFamily.Flux3 or ImageModelFamily.ZImage or ImageModelFamily.QwenImage or ImageModelFamily.MossImage;
 
     /// <summary>The same settings with these add-ons.</summary>
     public static ModelSettings With(ModelSettings settings, IReadOnlyList<ImageAddOn> addOns) => settings with { AddOns = addOns.Count > 0 ? addOns : null };
@@ -66,6 +66,11 @@ public static partial class ImageAddOns
 
         // The half of an add-on that comes first takes in what the layer takes in.
         long? WidthOf(string layer) => names.Where(n => n.Plain.Contains(layer, StringComparison.Ordinal) && FirstHalf().IsMatch(n.Plain)).Select(n => inputWidth(n.Name)).FirstOrDefault(w => w is not null);
+
+        if (Has("_proj_ffn_up_gate") || Has("_proj_ffn_down"))
+        {
+            return ImageModelFamily.MossImage;
+        }
 
         if (Has("content_mode_blocks_"))
         {
@@ -143,6 +148,6 @@ public static partial class ImageAddOns
     [GeneratedRegex(@"(?:^|_)(?:layers|noise_refiner|context_refiner)_\d+_(?:attention|feed_forward|adaLN)", RegexOptions.CultureInvariant)]
     private static partial Regex ZImageLayer();
 
-    [GeneratedRegex(@"unet|diffusion_model|transformer|lora_te|(?:double|single|joint|input|output|down|up|content_mode)_blocks|(?:^|[_.])layers[_.]\d+[_.](?:attention|feed_forward|adaLN)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"unet|diffusion_model|transformer|lora_te|(?:double|single|joint|input|output|down|up|content_mode)_blocks|(?:^|[_.])layers[_.]\d+[_.](?:attention|feed_forward|adaLN|proj[_.](?:ffn|[qkvo][_.]))", RegexOptions.CultureInvariant)]
     private static partial Regex Block();
 }

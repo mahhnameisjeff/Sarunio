@@ -33,6 +33,8 @@ public sealed class ImageAddOnTests : IDisposable
     [InlineData(ImageModelFamily.QwenImage, "transformer_blocks.0.img_mlp.net.2.lora_down.weight", 12288)]
     [InlineData(ImageModelFamily.QwenImage, "transformer.transformer_blocks.0.attn.to_q.lora_A.weight", 3072)]
     [InlineData(ImageModelFamily.ZImage, "diffusion_model.layers.0.attention.to_q.lora_A.weight", 3840)]
+    [InlineData(ImageModelFamily.MossImage, "diffusion_model.layers.0.proj.ffn_down.lora_down.weight", 8192)]
+    [InlineData(ImageModelFamily.MossImage, "layers.0.proj.ffn_up_gate.lora_A", 3072)]
     [InlineData(null, "lora_unet_double_blocks_0_img_attn_qkv.lora_down.weight", 3072)]
     [InlineData(null, "lora_te_text_model_encoder_layers_0_self_attn_k_proj.lora_down.weight", 768)]
     public async Task Family_IsKnownFromTheNamesAndWidths(ImageModelFamily? family, string tensor, int width)

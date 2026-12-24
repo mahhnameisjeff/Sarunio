@@ -23,7 +23,24 @@ internal enum MessageKind : byte
 }
 
 /// <param name="Pixels">Red, green and blue of each pixel, row by row from the top.</param>
-internal sealed record Picture(int Width, int Height, byte[] Pixels);
+internal sealed record Picture(int Width, int Height, byte[] Pixels)
+{
+    /// <summary>Takes away the fourth value of each pixel, which says how much of it is there. White shows where there is nothing.</summary>
+    public static byte[] OnWhite(ReadOnlySpan<byte> pixels)
+    {
+        var result = new byte[pixels.Length / 4 * 3];
+        for (int from = 0, to = 0; to < result.Length; from += 4, to += 3)
+        {
+            var there = pixels[from + 3];
+            for (var i = 0; i < 3; i++)
+            {
+                result[to + i] = (byte)(((pixels[from + i] * there) + (255 * (255 - there)) + 127) / 255);
+            }
+        }
+
+        return result;
+    }
+}
 
 /// <summary>A LoRA file, which changes how the model draws.</summary>
 internal sealed record AddOn(string Path, double Strength);

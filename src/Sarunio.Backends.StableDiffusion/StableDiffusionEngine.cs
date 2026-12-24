@@ -127,7 +127,8 @@ internal sealed class StableDiffusionEngine : IImageGenerator
     {
         var parameters = new Dictionary<string, object>
         {
-            [options.Shape.HasTextEncoder || options.Shape.HasVae ? "model_path" : "diffusion_model_path"] = options.ModelPath,
+            [options.Shape.HasTextEncoder || options.Shape.HasVae ? "model_path" : "diffusion_model_path"] = options.Shape.Family == ImageModelFamily.SenseNovaU1
+                ? Path.GetDirectoryName(options.ModelPath)! : ForEngine(options.ModelPath),
             ["n_threads"] = (long)Math.Clamp(Environment.ProcessorCount / 2, 1, 16),
 
             // Each part of the model leaves the graphics memory after its turn, so it never has to hold all of them. Reading
@@ -137,12 +138,13 @@ internal sealed class StableDiffusionEngine : IImageGenerator
         foreach (var (setting, option) in new[]
         {
             ("vae", "vae_path"), ("clipL", "clip_l_path"), ("clipG", "clip_g_path"), ("t5xxl", "t5xxl_path"), ("llm", "llm_path"), ("llmVision", "llm_vision_path"),
+            ("tokenizer", "tokenizer"), ("connectors", "embeddings_connectors_path"), ("uncondModel", "uncond_diffusion_model_path"),
         })
         {
             if (options.Settings.EngineSettings?.GetValueOrDefault(setting) is { ValueKind: JsonValueKind.String } value)
             {
                 var path = value.GetString()!;
-                parameters[option] = File.Exists(path) ? path
+                parameters[option] = File.Exists(path) ? ForEngine(path)
                     : throw new EngineException($"The file for '{setting}' of this image model is missing: {path}") { Plain = PlainWords.NoFileFor(ModelRole.Image) };
             }
         }
@@ -164,6 +166,13 @@ internal sealed class StableDiffusionEngine : IImageGenerator
 
         return parameters;
     }
+
+    /// <summary>The engine finds the parts of a split model by the list that lies beside them.</summary>
+    private static string ForEngine(string path) => ModelFileInspector.FindListOfParts(path) ?? path;
+
+    /// <summary>What lies beside a model that comes as a folder, apart from its parts, by the names that such folders have.</summary>
+    internal static IEnumerable<string> FolderFiles(string path) => ModelFileInspector.FindListOfParts(path) is null ? []
+        : new[] { "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "added_tokens.json", "special_tokens_map.json", "config.json" }.Select(name => Path.Combine(Path.GetDirectoryName(path) ?? "", name));
 
     private static ImageVersion VersionOf(ImageModelOptions options) => ImageVersions.Find(options.Shape, options.Settings, options.ModelPath);
 

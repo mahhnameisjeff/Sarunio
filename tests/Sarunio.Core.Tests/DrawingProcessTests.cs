@@ -42,6 +42,11 @@ public sealed class DrawingProcessTests
         });
     }
 
+    /// <summary>Some models also say how much of each pixel is there. A portrait has no use for that.</summary>
+    [Fact]
+    public void Picture_WithHoles_IsLaidOnWhite() =>
+        Assert.Equal([10, 20, 30, 255, 255, 255, 127, 127, 255], Picture.OnWhite([10, 20, 30, 255, 0, 0, 0, 0, 0, 0, 255, 128]));
+
     [Theory]
     [InlineData(0, 5)]
     [InlineData(5, 100_000)]

@@ -2489,6 +2489,34 @@ public sealed class ViewModelTests
         ModelItemViewModel Find() => app.Models.Models.Single(m => m.Title == "mix_Q4");
     });
 
+    /// <summary>MOSS-Image draws from words, and changes pictures only with an add-on for it. It also needs a file that is no model.</summary>
+    [Fact]
+    public void AnImageModel_ThatEditsWithALora_SaysSoOnItsCard() => TestApp.Run(async app =>
+    {
+        app.Engine.ChecksImageFiles = true;
+        await app.Models.LoadAsync();
+        await app.Models.AddFilesAsync([app.Files.WriteGguf("moss.gguf", new Dictionary<string, object>(),
+            ("video_embedder.weight", [4], 16), ("shared_block_modulation.weight", [4], 16))]);
+        var moss = app.Models.Models.Single(m => m.Title == "moss");
+        Assert.Contains("MOSS-Image", moss.Details);
+        Assert.Equal(["VAE of FLUX.2", "Text encoder Qwen3.5 9B", "Word list of the text encoder (tokenizer.json)"], moss.RequiredFiles.Select(f => f.Name));
+        Assert.Equal((true, false), (moss.CanEdit, moss.ImageEdits));
+
+        await moss.AddAddOnAsync(app.Files.WriteSafetensors("moss-edit.safetensors", """{"layers.0.proj.ffn_down.lora_A":{"dtype":"F16","shape":[4,8],"data_offsets":[0,16]}}""", 16));
+        Assert.Equal(("", true), (moss.AddOnProblem, moss.ImageEdits));
+        moss.AddOns[0].Strength = 0;
+        Assert.False(moss.ImageEdits);
+        moss.AddOns[0].Strength = 1;
+
+        // Somebody who switched it off is not overruled, and nothing is written down that is so anyway.
+        moss.ImageEdits = false;
+        Assert.True(moss.Entry.Settings.EngineSettings!.ContainsKey("edits"));
+        moss.ImageEdits = true;
+        Assert.False(moss.Entry.Settings.EngineSettings?.ContainsKey("edits") ?? false);
+        await moss.AddOns[0].RemoveCommand.ExecuteAsync(null);
+        Assert.False(moss.ImageEdits);
+    });
+
     [Fact]
     public void AddingAModel_SaysThatItIsNotUsedYet() => TestApp.Run(async app =>
     {

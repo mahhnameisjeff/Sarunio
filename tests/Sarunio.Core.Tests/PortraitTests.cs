@@ -53,6 +53,21 @@ public sealed class PortraitTests
         Assert.Equal("cpu", StableDiffusionEngine.CreateParameters(Options(true, true) with { UseGpuMemory = false })["params_backend"]);
     }
 
+    /// <summary>The engine reads a split model by its list of parts, and SenseNova by its folder, where its words are too.</summary>
+    [Fact]
+    public void SplitModels_AreGivenToTheEngineTheWayItReadsThem()
+    {
+        using var files = new TestModelFiles();
+        var first = files.Write("model-00001-of-00002.safetensors", []);
+        var index = files.Write("model.safetensors.index.json", []);
+        var folder = Path.GetDirectoryName(first)!;
+        Assert.Equal(index, StableDiffusionEngine.CreateParameters(Options(true, true) with { ModelPath = first })["model_path"]);
+        Assert.Equal(folder, StableDiffusionEngine.CreateParameters(new(first, new(ImageModelFamily.SenseNovaU1, true, false), new(), UseGpuMemory: true))["model_path"]);
+
+        Assert.Contains(Path.Combine(folder, "vocab.json"), new StableDiffusionBackend().FindCompanions(first));
+        Assert.Empty(new StableDiffusionBackend().FindCompanions(files.Write("whole.safetensors", [])));
+    }
+
     [Theory]
     [InlineData("qwen-image-edit-2511-Q4_0.gguf", true)]
     [InlineData("Qwen_Image_Edit-Q4_0.gguf", false)]
