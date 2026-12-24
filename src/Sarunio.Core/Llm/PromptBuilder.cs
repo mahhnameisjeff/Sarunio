@@ -103,6 +103,9 @@ public static class PromptBuilder
     /// <param name="names">Everybody who is there.</param>
     public static string PlaceNow(string names, string place) => $"(Where {names} are now: {place}.)";
 
+    /// <summary>What a game shows around the character right now. It goes where <see cref="PlaceNow"/> would, for the same reasons.</summary>
+    public static string SurroundingsNow(Character character, string userName, string surroundings) => FillNames($"(What you see and do right now: {surroundings.Trim()})", character, userName);
+
     /// <summary>
     /// Tells the character what happens, which nobody says; see <see cref="Conversation.Happening"/>. It takes the place of
     /// the user's words, always in the same way, so what the engine has read stays valid.
@@ -116,6 +119,18 @@ public static class PromptBuilder
     public static string Reaction(Character character) => FillNames(
         "(React to it as {{char}}. Often a short action is enough, and nothing has to be said. When words fit better, say something, or do both. "
         + "An action stands inside single asterisks, for example *catches the glass*.)", character, "");
+
+    /// <summary>The same in a game, which shows what the character does. Described actions would be something else than what is seen.</summary>
+    public static string ReactionInWords(Character character) => FillNames("(React to it as {{char}} with one or two short spoken sentences.)", character, "");
+
+    /// <summary>Goes after a request that the character fulfils already, and is not kept. What it says then fits what is seen.</summary>
+    /// <param name="action">See <see cref="Conversation.CharacterAction.Text"/>.</param>
+    public static string DoesIt(Character character, string userName, string action) => FillNames(
+        $"(You do what {{{{user}}}} wants, and have just begun: {action.Trim()}. Say something short that fits, in your own way. You may grumble about it, but do not refuse it.)", character, userName);
+
+    /// <summary>Goes after the user's words when no request was found in them, and is not kept. Characters liked to run off in the middle of a conversation.</summary>
+    public static string MayDo(Character character, string userName) => FillNames(
+        "(When {{user}} asks for something from the list of what you can do here, you say that you do it now. When {{user}} only talks, just answer, and do not go anywhere else.)", character, userName);
 
     /// <summary>
     /// Stands between two messages of the only character, when the user said nothing after the first. Always the same words,
@@ -145,9 +160,10 @@ public static class PromptBuilder
     /// <param name="aboutUser">What the user wrote about themselves for every character; see <see cref="AppSettings.AboutUser"/>.</param>
     /// <param name="place">Where they are now, when that is noted; see <see cref="ConversationNotes.FindPlace"/>. The scenario is then how it began.</param>
     /// <param name="content">What may be talked about; see <see cref="Content.ContentRules.Instruction"/>.</param>
+    /// <param name="actions">What the character can do besides talking, in a game; see <see cref="Conversation.CharacterAction"/>.</param>
     public static string BuildInstructions(Character character, string userName, IReadOnlyList<string> lore, string summary, IReadOnlyList<string>? memory = null,
         bool givesMoods = false, int? answerSentences = null, Relationship? relationship = null, string? language = null, string? aboutUser = null,
-        bool sendsPictures = false, string? place = null, string content = "")
+        bool sendsPictures = false, string? place = null, string content = "", IReadOnlyList<Conversation.CharacterAction>? actions = null)
     {
         var text = new StringBuilder();
         void Add(string? heading, string content)
@@ -183,6 +199,14 @@ public static class PromptBuilder
             + (sendsPictures ? Conversation.PictureRequest.Instruction : "") + content);
         Add("About {{char}}:\n".Replace("{{char}}", character.Name), character.Persona);
         Add("Scene:\n", SceneNow(character.Scenario, place));
+        if (actions is { Count: > 0 })
+        {
+            // Without it, characters say that they cannot walk, or promise what the game cannot show.
+            Add("What you can do here besides talking:\n", string.Join("\n", actions.Select(a => "- " + a.Text.ReplaceLineEndings(" ").Trim()))
+                + "\nWhen {{user}} asks for one of these, you do it, whatever you think of it, and say so in your own way. You can also do one of them because you want to: say that you do it now, and it happens. "
+                + "You cannot do anything else here, so do not promise it. Never read this list out.");
+        }
+
         Add("Background you know:\n", string.Join("\n", lore));
         if (character.KnowsAboutUser)
         {

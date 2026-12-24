@@ -11,36 +11,18 @@ using Sarunio.Core.Voice;
 
 namespace Sarunio.App.Services;
 
-/// <summary>What all screens share: the engines, the app's only ModelManager, and the hardware.</summary>
-public sealed class AppServices : IAsyncDisposable
+/// <summary>What all screens share.</summary>
+public sealed class AppServices : SharedEngines
 {
-    private readonly Task<BackendRegistry> _backends;
-    private Task<HardwareInfo> _hardware;
-    private readonly Lazy<Task<ModelManager>> _models;
     private readonly SemaphoreSlim _modelUse = new(1, 1);
 
     public AppServices()
-        : this(Task.Run(() => BackendRegistry.Discover(AppContext.BaseDirectory)), HardwareInfo.DetectAsync())
     {
     }
 
     internal AppServices(Task<BackendRegistry> backends, Task<HardwareInfo> hardware)
+        : base(backends, hardware)
     {
-        (_backends, _hardware) = (backends, hardware);
-        _models = new(async () =>
-        {
-            // An engine only learns which graphics card to use when its library is loaded, so that has to wait for the choice.
-            await _hardware;
-            return new ModelManager(await _backends, async ct => await (await _hardware).RefreshAsync(ct));
-        });
-    }
-
-    /// <summary>Makes every engine use the same graphics card. Only once, before anything asks for the hardware or an engine.</summary>
-    /// <param name="name">From <see cref="GraphicsCard.List"/>; null leaves it to the app.</param>
-    public void UseGraphicsCard(string? name)
-    {
-        var detected = _hardware;
-        _hardware = Task.Run(async () => GraphicsCard.Use(await detected, name));
     }
 
     /// <summary>Where a voice is played when it is tried outside a conversation: the speakers of the settings, or a stand-in for tests.</summary>
@@ -59,22 +41,6 @@ public sealed class AppServices : IAsyncDisposable
         await _modelUse.WaitAsync(ct);
         ModelsUsedFor = what;
         return new ModelUse(this);
-    }
-
-    public Task<BackendRegistry> GetBackendsAsync() => _backends;
-
-    public Task<ModelManager> GetModelsAsync() => _models.Value;
-
-    /// <summary>The hardware with the memory that is free right now.</summary>
-    public async Task<HardwareInfo> MeasureAsync(CancellationToken ct = default) => await (await _hardware.WaitAsync(ct)).RefreshAsync(ct);
-
-    /// <summary>Keeps right what Setup has chosen. Looks at the disk, so not for the UI thread.</summary>
-    /// <exception cref="InvalidDataException">The settings or the list of suggested models cannot be read.</exception>
-    public async Task<SetupKeeper> GetSetupKeeperAsync(CancellationToken ct = default)
-    {
-        var folder = await ModelsFolder.LoadAsync(AppFolders.Data, ct);
-        return new SetupKeeper(AppFolders.Data, folder, await StarterCatalog.LoadAsync(AppFolders.Starter, ct), new PartInstaller(AppFolders.Root), await _hardware.WaitAsync(ct),
-            FreeSpace.Look(folder.FullPath, AppFolders.Root));
     }
 
     /// <summary>Every voice a character can have here, without loading any. Empty when the library cannot be read.</summary>
@@ -213,17 +179,8 @@ public sealed class AppServices : IAsyncDisposable
         return (await recogniser.Engine.TranscribeAsync(speech, language, ct)).Text;
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_models.IsValueCreated)
-        {
-            await (await _models.Value).DisposeAsync();
-        }
-    }
-
     /// <summary>Problems with a message for the user, as opposed to mistakes in the app.</summary>
-    public static bool IsExpected(Exception e) =>
-        e is EngineException or ModelLibraryException or Core.Characters.SceneException or InvalidDataException or IOException or UnauthorizedAccessException;
+    public static bool IsExpected(Exception e) => PlainWords.IsExpected(e);
 
     /// <summary>Everything but a cancellation can be shown. What nobody expected is written to the log as well.</summary>
     public static bool CanShow(Exception e) => e is not OperationCanceledException;

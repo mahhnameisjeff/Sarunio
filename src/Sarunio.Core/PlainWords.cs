@@ -12,6 +12,10 @@ public interface IPlainProblem
 /// <summary>What models do, in words for someone who does not know what a model is.</summary>
 public static class PlainWords
 {
+    /// <summary>Problems with a message for the user, as opposed to mistakes in the app.</summary>
+    public static bool IsExpected(Exception e) =>
+        e is EngineException or ModelLibraryException or Characters.SceneException or InvalidDataException or IOException or UnauthorizedAccessException;
+
     /// <summary>The message that suits the user.</summary>
     /// <param name="choosesModels">See <see cref="AppSettings.ChoosesModels"/>.</param>
     public static string Describe(Exception problem, bool choosesModels) =>

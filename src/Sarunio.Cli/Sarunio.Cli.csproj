@@ -11,6 +11,8 @@
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
     <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+    <!-- For the command "connect", which starts it as a game would. It lands next to the Cli. -->
+    <ProjectReference Include="..\Sarunio.Host\Sarunio.Host.csproj" />
   </ItemGroup>
 
 </Project>

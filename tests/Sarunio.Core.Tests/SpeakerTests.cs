@@ -163,6 +163,64 @@ public class SpeakerTests
     }
 
     [Fact]
+    public async Task Place_IsWhereTheVoiceIsHeard()
+    {
+        var speaker = new Speaker(_output);
+        await speaker.SpeakAsync(_voice, Sentences("One."), "v", 1, null, Ct);
+        Assert.Null(_output.Place);
+
+        speaker.Place = new SoundPlace();
+        await speaker.SpeakAsync(_voice, Sentences("Two."), "v", 1, null, Ct);
+        Assert.Same(speaker.Place, _output.Place);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1, 1)]
+    [InlineData(0.5, 0, 0.5, 0.5)]
+    [InlineData(1, 1, 0.3, 1)]
+    [InlineData(1, -1, 1, 0.3)]
+    [InlineData(0.5, 0.5, 0.325, 0.5)]
+    [InlineData(0, 1, 0, 0)]
+    [InlineData(7, -9, 1, 0.3)]
+    [InlineData(-1, 0, 0, 0)]
+    public void Place_ReachesBothEars(double volume, double side, float left, float right)
+    {
+        var place = new SoundPlace();
+        place.Move(volume, side);
+        Assert.Equal(left, place.Heard.Left, 0.001f);
+        Assert.Equal(right, place.Heard.Right, 0.001f);
+    }
+
+    [Fact]
+    public void Queue_WithAPlace_HasASoundForEachEar()
+    {
+        var place = new SoundPlace();
+        place.Move(1, 1);
+        var queue = new AudioQueue(Rate, TimeSpan.Zero, place: place);
+        Assert.Equal(1, new AudioQueue(Rate, TimeSpan.Zero).WaveFormat.Channels);
+        Assert.Equal(2, queue.WaveFormat.Channels);
+        _ = queue.Enqueue(new SpeechAudio([1, 0.5f], Rate), null);
+
+        Assert.Equal([0.3f, 1, 0.15f, 0.5f, 0, 0], Read(queue, 6).Select(s => MathF.Round(s, 3)));
+    }
+
+    [Fact]
+    public void Queue_FollowsAPlaceThatMoves_WithoutAJump()
+    {
+        var place = new SoundPlace();
+        var queue = new AudioQueue(Rate, TimeSpan.Zero, place: place);
+        _ = queue.Enqueue(new SpeechAudio([.. Enumerable.Repeat(1f, 1000)], Rate), null);
+        Assert.All(Read(queue, 20), s => Assert.Equal(1, s, 0.001f));
+
+        place.Move(0.2, -1);
+        var after = Read(queue, 800);
+        var left = after.Where((_, i) => i % 2 == 0).Prepend(1).ToList();
+        Assert.All(left.Zip(left.Skip(1)), p => Assert.InRange(p.First - p.Second, 0, 0.05f));
+        Assert.Equal(0.2f, after[^2], 0.01f);
+        Assert.Equal(0.06f, after[^1], 0.01f);
+    }
+
+    [Fact]
     public async Task Queue_BrokenDevice_FailsWaitingAndLaterAudio()
     {
         var queue = new AudioQueue(Rate, TimeSpan.Zero);
@@ -223,7 +281,13 @@ public class SpeakerTests
 
         public bool Closed { get; private set; }
 
-        public Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct) => Task.FromResult<IAudioSession>(this);
+        public SoundPlace? Place { get; private set; }
+
+        public Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct, SoundPlace? place = null)
+        {
+            Place = place;
+            return Task.FromResult<IAudioSession>(this);
+        }
 
         public Task Enqueue(SpeechAudio audio, Action? started = null)
         {

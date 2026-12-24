@@ -47,6 +47,15 @@ public sealed class NarratorTests
         Assert.Equal("anna", NarratorVoice.Choose(Voices[0]).FindId("anna", Voices, "en"));
     }
 
+    /// <summary>Somebody else may show it, for example the face of a character in a game.</summary>
+    [Fact]
+    public async Task Mood_IsKnown_AlsoWhenTheVoiceCannotFollowIt()
+    {
+        var lines = await ReadAloud.LinesAsync(new[] { "Hello. [cross] *Tom frowns.* Go away." }.ToAsyncEnumerable(), "v", "n", manner: null, ct: Ct).ToListAsync(Ct);
+        Assert.Equal([("Hello.", null), ("Tom frowns.", null), ("Go away.", "cross")], lines.Select(l => (l.Text, l.Mood)));
+        Assert.All(lines, l => Assert.Null(l.Manner));
+    }
+
     /// <summary>Everybody can have another voice model, and only the character's is loaded.</summary>
     [Fact]
     public void AVoiceOfAnotherModel_GetsAStandInOfTheSameGender()

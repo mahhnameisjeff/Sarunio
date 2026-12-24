@@ -916,7 +916,7 @@ public sealed class ConversationTests : IAsyncLifetime
 
         public volatile bool Cleared;
 
-        public Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct) => Task.FromResult<IAudioSession>(this);
+        public Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct, SoundPlace? place = null) => Task.FromResult<IAudioSession>(this);
 
         public Task Enqueue(SpeechAudio audio, Action? started = null)
         {

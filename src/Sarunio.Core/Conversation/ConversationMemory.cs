@@ -99,6 +99,8 @@ public sealed class ConversationMemory
     private readonly Dictionary<int, int> _tokens = [];
     private (string Text, int Tokens) _instructions = ("", 0);
     private int? _descriptionTokens;
+    private IReadOnlyList<CharacterAction> _actions = [];
+    private string? _surroundings;
     private int _interruptions;
     private ConversationNotes _notes;
     private int _summarizedCount;
@@ -147,10 +149,54 @@ public sealed class ConversationMemory
     public IReadOnlyList<RecallHit> LastRecall { get; private set; } = [];
 
     /// <summary>
-    /// Asks the model after each reply where they are now; see <see cref="NotePlace"/>. Only for an engine that is quick enough
+    /// Asks the model after each reply where they are now; see <see cref="NotePlace"/>. In a game, it is asked before each reply what the user
+    /// wants the character to do; see <see cref="CharacterAction"/>. Only for an engine that is quick enough
     /// (<see cref="Models.LoadedChatModel.CanAskBetweenTurns"/>): otherwise the next reply would have to wait for it.
     /// </summary>
     public bool TracksPlace { get; init; }
+
+    /// <summary>What the character can do besides talking, in a game. Empty everywhere else. Whoever changes it often makes the engine read the whole prompt again.</summary>
+    public IReadOnlyList<CharacterAction> Actions
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _actions;
+            }
+        }
+
+        set
+        {
+            lock (_lock)
+            {
+                (_actions, _descriptionTokens) = ([.. value], null);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the character sees and does right now, told by a game; null everywhere else. It is part of the next prompt only, and
+    /// counts instead of what was said about where they are.
+    /// </summary>
+    public string? Surroundings
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _surroundings;
+            }
+        }
+
+        set
+        {
+            lock (_lock)
+            {
+                _surroundings = string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+        }
+    }
 
     /// <summary>Whether a picture is still there, by its file name: the character does not know of deleted ones. Null when all are.</summary>
     public Func<string, bool>? HasPicture { get; init; }
@@ -582,10 +628,11 @@ public sealed class ConversationMemory
     /// The prompt for the next reply, which always leaves room for that reply. Stops a summary that is still being
     /// written, because the user comes first; what does not fit is then left out until the summary is done.
     /// </summary>
-    public async Task<IReadOnlyList<ChatMessage>> BuildPromptAsync(CancellationToken ct)
+    /// <param name="doing">What the user has asked the character to do, and it does already; see <see cref="CharacterAction"/>.</param>
+    public async Task<IReadOnlyList<ChatMessage>> BuildPromptAsync(CancellationToken ct, CharacterAction? doing = null)
     {
         await GetReadyAsync(ct).ConfigureAwait(false);
-        return await BuildAsync(ct, await RecallAsync(ct).ConfigureAwait(false)).ConfigureAwait(false);
+        return await BuildAsync(ct, await RecallAsync(ct).ConfigureAwait(false), doing is null ? null : PromptBuilder.DoesIt(Character, _userName, doing.Text)).ConfigureAwait(false);
     }
 
     /// <summary>The prompt for a character that goes on by itself, because the user says nothing. Like <see cref="BuildPromptAsync"/> it stops a summary that is being written.</summary>
@@ -628,8 +675,8 @@ public sealed class ConversationMemory
         return (await BuildAsync(ct, known.Length == 0 ? null : known, turn, standIn).ConfigureAwait(false), speakers);
     }
 
-    /// <summary>Waits for what the next reply needs, but never for long, and stops the rest.</summary>
-    private async Task GetReadyAsync(CancellationToken ct)
+    /// <summary>Waits for what the next reply needs, but never for long, and stops the rest. Only for a question that comes before the reply; the prompts do it themselves.</summary>
+    internal async Task GetReadyAsync(CancellationToken ct)
     {
         if (!_hasWaitedForMemory)
         {
@@ -659,7 +706,8 @@ public sealed class ConversationMemory
             var known = _minds[0].Known;
 
             // How close they are can be set for a character that has never met the user. What came out of a conversation has a reason.
-            return [.. prompt, PromptBuilder.Opening(_character, _userName, known.Memory.Count > 0 || known.Pinned.Count > 0 || known.Relationship.Feeling.Length > 0)];
+            var opening = PromptBuilder.Opening(_character, _userName, known.Memory.Count > 0 || known.Pinned.Count > 0 || known.Relationship.Feeling.Length > 0);
+            return [.. prompt, _surroundings is { } around ? opening with { Text = $"{PromptBuilder.SurroundingsNow(_character, _userName, around)}\n\n{opening.Text}" } : opening];
         }
     }
 
@@ -747,7 +795,7 @@ public sealed class ConversationMemory
     {
         lock (_lock)
         {
-            if (TracksPlace)
+            if (TracksPlace && _surroundings is null)
             {
                 StartInBackground("finding out where they are now", NotePlaceAsync, waits: true);
             }
@@ -950,9 +998,14 @@ public sealed class ConversationMemory
     {
         var (messages, summarized, instructions, _, _) = await LookAsync(ct).ConfigureAwait(false);
         var first = Math.Max(_firstSent, summarized);
+        if (turn is null && Actions.Count > 0 && messages is [.., { Role: ChatRole.User } said] && Happening.Find(said) is null)
+        {
+            turn = PromptBuilder.MayDo(Character, _userName);
+        }
+
         if (turn is null && messages.Count > 0 && Happening.Find(messages[^1]) is not null)
         {
-            turn = PromptBuilder.Reaction(Character);
+            turn = IsInGame ? PromptBuilder.ReactionInWords(Character) : PromptBuilder.Reaction(Character);
         }
         else if ((standIn is not null || messages is [.., { Role: ChatRole.User }]) && PlainAnswers.IsNext(Character, messages))
         {
@@ -965,7 +1018,11 @@ public sealed class ConversationMemory
         string? place = null;
         lock (_lock)
         {
-            if (isTurn && _places.FindOutside(FindScene(), messages, Everybody) is { } outside)
+            if (isTurn && _surroundings is { } around)
+            {
+                place = PromptBuilder.SurroundingsNow(_character, _userName, around);
+            }
+            else if (isTurn && _places.FindOutside(FindScene(), messages, Everybody) is { } outside)
             {
                 place = PromptBuilder.PlaceNow(Everybody, outside);
             }
@@ -1343,13 +1400,16 @@ public sealed class ConversationMemory
                 .. new ConversationNotes { Facts = known.Memory }.Shorten(memoryTokens * CharactersPerToken).Facts,
                 .. new ConversationNotes { Facts = known.Pinned }.Shorten(pinnedTokens * CharactersPerToken).Facts,
             ];
-            return ([.. _messages], _summarizedCount, Instruct(lore, notes.ToString(), memory, known.Relationship, notes.FindPlace(_character.Scenario)), lore, memory);
+            return ([.. _messages], _summarizedCount, Instruct(lore, notes.ToString(), memory, known.Relationship, _surroundings is null ? notes.FindPlace(_character.Scenario) : null), lore, memory);
         }
     }
 
     private string Instruct(IReadOnlyList<string> lore, string notes, IReadOnlyList<string>? memory, Relationship? relationship, string? place = null) => _cast is { } cast
         ? PromptBuilder.BuildSceneInstructions(cast, _userName, lore, notes, GivesMoods, AnswerSentences, Language, AboutUser, place, Rules.Instruction)
-        : PromptBuilder.BuildInstructions(Directed, _userName, lore, notes, memory, GivesMoods, AnswerSentences, relationship, Language, AboutUser, SendsPictures, place, Rules.Instruction);
+        : PromptBuilder.BuildInstructions(Directed, _userName, lore, notes, memory, GivesMoods, AnswerSentences, relationship, Language, AboutUser, SendsPictures, place, Rules.Instruction, _actions);
+
+    /// <summary>A game shows what the character does.</summary>
+    private bool IsInGame => _actions.Count > 0 || _surroundings is not null;
 
     /// <summary>What the description leaves free, for background, notes and messages together.</summary>
     private async Task<int> GetRoomAsync(CancellationToken ct) => Math.Max(0, _hardLimit - await CountDescriptionAsync(ct).ConfigureAwait(false));

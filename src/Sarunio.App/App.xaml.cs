@@ -87,7 +87,16 @@ public partial class App : Application
         _instance = new SingleInstance();
         if (!_instance.IsFirst)
         {
-            _instance.WakeFirst();
+            if (_instance.IsUsedByGame)
+            {
+                // It has no window to bring to the front, so without a word nothing would seem to happen.
+                await TellAboutGameAsync();
+            }
+            else
+            {
+                _instance.WakeFirst();
+            }
+
             Shutdown();
             return;
         }
@@ -154,6 +163,15 @@ public partial class App : Application
 
         // Closing this window, the only one now, must not end the app.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        Apply(theme);
+        var isOpen = new UnlockWindow { Confirm = AskAsync }.ShowDialog() == true;
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
+        return isOpen;
+    }
+
+    /// <summary>The first window does this by itself; for one before it.</summary>
+    private static void Apply(AppTheme theme)
+    {
         if (theme == AppTheme.System)
         {
             ApplicationThemeManager.ApplySystemTheme(updateAccent: false);
@@ -162,10 +180,24 @@ public partial class App : Application
         {
             ApplicationThemeManager.Apply(theme == AppTheme.Dark ? ApplicationTheme.Dark : ApplicationTheme.Light, updateAccent: false);
         }
+    }
 
-        var isOpen = new UnlockWindow { Confirm = AskAsync }.ShowDialog() == true;
-        ShutdownMode = ShutdownMode.OnLastWindowClose;
-        return isOpen;
+    /// <summary>A character talks in a game, with the same files and the same graphics card.</summary>
+    private async Task TellAboutGameAsync()
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var theme = AppTheme.System;
+        try
+        {
+            theme = (await Task.Run(() => AppSettings.LoadAsync(AppFolders.Data))).Theme;
+        }
+        catch (Exception problem) when (AppServices.IsExpected(problem))
+        {
+            // Then in the colours of Windows.
+        }
+
+        Apply(theme);
+        await TellAsync("Sarunio is in use by a game", "One of your characters is talking in a game right now. Close the game, then open Sarunio again.", isAlone: true);
     }
 
     /// <summary>The window is closed. Starting the app from now on starts it again after it has ended.</summary>
@@ -218,9 +250,11 @@ public partial class App : Application
         }
     }
 
-    private static Task TellAsync(string title, string message) => new Wpf.Ui.Controls.MessageBox
+    /// <param name="isAlone">There is no other window, so without a button in the taskbar nobody would find it behind other programs.</param>
+    private static Task TellAsync(string title, string message, bool isAlone = false) => new Wpf.Ui.Controls.MessageBox
     {
         Title = title,
+        ShowInTaskbar = isAlone,
         Content = message,
         CloseButtonText = "OK",
     }.ShowDialogAsync();

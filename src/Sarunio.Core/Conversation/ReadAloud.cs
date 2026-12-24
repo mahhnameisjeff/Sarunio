@@ -31,7 +31,7 @@ public static class ReadAloud
             {
                 if (mood.Follow(sentence) is { Length: > 0 } text)
                 {
-                    yield return new SpokenLine(text, voiceId, manner is null ? null : ReplyMood.Combine(manner, mood.Mood));
+                    yield return new SpokenLine(text, voiceId, manner is null ? null : ReplyMood.Combine(manner, mood.Mood)) { Mood = mood.Mood };
                 }
             }
         }

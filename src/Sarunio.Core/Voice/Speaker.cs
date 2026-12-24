@@ -15,6 +15,9 @@ public sealed record SpokenLine(string Text, string VoiceId, string? Manner = nu
     /// <summary>Counts instead of the speed for all lines, for characters who do not speak equally fast.</summary>
     public double? Speed { get; init; }
 
+    /// <summary>The mood that the character gave for it, in its own words, also when the voice cannot follow one. Null when it gave none.</summary>
+    public string? Mood { get; init; }
+
     /// <summary>For whoever has to know later which part of a reply the line belongs to.</summary>
     public int Part { get; init; }
 }
@@ -31,8 +34,14 @@ public sealed class Speaker(IAudioOutput output)
     private readonly Lock _lock = new();
     private CancellationTokenSource? _current;
 
+    /// <summary>A line starts to play. Has its sound, for whoever moves a mouth to it. Raised from a background thread.</summary>
+    public event Action<SpokenLine, SpeechAudio>? Playing;
+
     /// <summary>Makes each sentence speakable before the voice gets it; see <see cref="Voice.Speakable"/>. A new one counts from the next sentence.</summary>
     public Speakable Speakable { get; set; } = Speakable.Plain;
+
+    /// <summary>From where the voice is heard, in a game; null in the middle. A new one counts from the next reply, but it may move at any time.</summary>
+    public SoundPlace? Place { get; set; }
 
     /// <summary>
     /// Speaks until the sentences run out. The next sentence is prepared while the current one plays.
@@ -62,7 +71,7 @@ public sealed class Speaker(IAudioOutput output)
         {
             // Opened right away, so the device is ready by the time the first sentence is.
             var opening = Stopwatch.GetTimestamp();
-            await using var session = await output.OpenAsync(engine.SampleRate, stop.Token).ConfigureAwait(false);
+            await using var session = await output.OpenAsync(engine.SampleRate, stop.Token, Place).ConfigureAwait(false);
             NoteSlowDevice("open", opening);
             await using var silence = stop.Token.Register(session.Clear);
             var prepared = Channel.CreateBounded<(SpokenLine Line, SpeechAudio Audio)>(1);
@@ -72,7 +81,11 @@ public sealed class Speaker(IAudioOutput output)
                 var previous = Task.CompletedTask;
                 await foreach (var (line, audio) in prepared.Reader.ReadAllAsync(stop.Token).ConfigureAwait(false))
                 {
-                    var playing = session.Enqueue(audio, () => started?.Invoke(line));
+                    var playing = session.Enqueue(audio, () =>
+                    {
+                        started?.Invoke(line);
+                        Playing?.Invoke(line, audio);
+                    });
 
                     // At most one sentence waits behind the one that plays.
                     await previous.ConfigureAwait(false);

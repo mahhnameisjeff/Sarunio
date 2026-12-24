@@ -24,6 +24,7 @@ var root = new RootCommand("Sarunio console harness: tries any part of the engin
     ConversationsCommand.Create(),
     MemoryCommand.Create(),
     ChatCommand.Create(),
+    ConnectCommand.Create(),
     SoakCommand.Create(),
     PortraitCommand.Create(),
     SpeakCommand.CreateSpeak(),

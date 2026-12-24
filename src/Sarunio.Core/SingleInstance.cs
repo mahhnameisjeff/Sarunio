@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
-using Sarunio.Core;
 
-namespace Sarunio.App.Services;
+namespace Sarunio.Core;
 
-/// <summary>Two copies of the app with the same data would overwrite each other's files, so the second one only wakes the first.</summary>
-internal sealed class SingleInstance : IDisposable
+/// <summary>
+/// Two copies of the app with the same data would overwrite each other's files, so the second one only wakes the first.
+/// A conversation for a game counts as a copy too, but it has no window that could be woken.
+/// </summary>
+public sealed class SingleInstance : IDisposable
 {
     /// <summary>The installer and the uninstaller wait until nobody holds this. The same name is in scripts/installer.iss.</summary>
     internal const string InstalledName = "Sarunio-installed";
@@ -13,17 +15,22 @@ internal sealed class SingleInstance : IDisposable
     private readonly EventWaitHandle _wake;
     private readonly Mutex _mutex;
     private readonly Mutex? _installed;
+    private readonly Mutex? _game;
+    private readonly string _gameName;
     private RegisteredWaitHandle? _waiting;
     private volatile bool _isClosing;
     private volatile bool _isWantedAgain;
 
-    public SingleInstance()
+    /// <param name="isForGame">The conversation is for a game, so there is no window.</param>
+    public SingleInstance(bool isForGame = false)
     {
         // A copy that saves in another folder has its own data and may run as well.
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppFolders.Root.ToUpperInvariant())))[..16];
         _wake = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\Sarunio-{id}-wake");
         _mutex = new Mutex(initiallyOwned: false, $@"Local\Sarunio-{id}", out var isNew);
         IsFirst = isNew;
+        _gameName = $@"Local\Sarunio-{id}-game";
+        _game = isForGame && isNew ? new Mutex(initiallyOwned: false, _gameName) : null;
 
         // Not for a copy from the zip: that one is no reason to hold up the installer.
         if (AppFolders.IsInstalled)
@@ -33,6 +40,17 @@ internal sealed class SingleInstance : IDisposable
     }
 
     public bool IsFirst { get; }
+
+    /// <summary>A character talks in a game right now.</summary>
+    public bool IsUsedByGame
+    {
+        get
+        {
+            var isUsed = Mutex.TryOpenExisting(_gameName, out var game);
+            game?.Dispose();
+            return isUsed;
+        }
+    }
 
     public void WakeFirst() => _wake.Set();
 
@@ -65,6 +83,7 @@ internal sealed class SingleInstance : IDisposable
             _waiting = null;
         }
 
+        _game?.Dispose();
         _mutex.Dispose();
         _installed?.Dispose();
 

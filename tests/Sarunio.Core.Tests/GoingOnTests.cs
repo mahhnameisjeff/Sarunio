@@ -41,12 +41,12 @@ public sealed class GoingOnTests : IAsyncLifetime
         _stop.Dispose();
     }
 
-    private void Start(TimeSpan? goesOnAfter, string greeting = "", bool opensItself = false, bool sendsPictures = false, Cast? cast = null, params ChatMessage[] history)
+    private void Start(TimeSpan? goesOnAfter, string greeting = "", bool opensItself = false, bool sendsPictures = false, Cast? cast = null, bool isQuick = false, params ChatMessage[] history)
     {
         var saved = new SavedConversation(1, history);
         var character = Mira with { Greeting = greeting };
         _memory = cast is null
-            ? new ConversationMemory(character, "Peter", _engines, new(), 8192, saved: saved) { SendsPictures = sendsPictures }
+            ? new ConversationMemory(character, "Peter", _engines, new(), 8192, saved: saved) { SendsPictures = sendsPictures, TracksPlace = isQuick }
             : new ConversationMemory(cast, "Peter", _engines, new(), 8192, saved: saved) { Language = "en" };
         _loop = new ConversationLoop(new ConversationParts
         {
@@ -110,6 +110,102 @@ public sealed class GoingOnTests : IAsyncLifetime
         // Without a time in the settings nothing happens by itself.
         _time.Advance(TimeSpan.FromHours(1));
         await StaysAtAsync(5);
+    }
+
+    private static readonly CharacterAction Well = new("well", "go to the well");
+
+    /// <summary>What the loop tells about actions and states, in order.</summary>
+    private List<string> Follow()
+    {
+        var told = new List<string>();
+        void Add(string what)
+        {
+            lock (told)
+            {
+                told.Add(what);
+            }
+        }
+
+        _loop.ActionChosen += a => Add(a.Id);
+        _loop.StateChanged += s => Add(s.ToString());
+        return told;
+    }
+
+    [Fact]
+    public async Task Action_ComesWithTheAnswer_BeforeItIsQuiet()
+    {
+        Start(goesOnAfter: null, greeting: "Hello.");
+        var told = Follow();
+        await UntilQuietWith(1);
+
+        // The engine here fails when it is asked anything: it is not asked before the user has said something, nor without actions.
+        _loop.Say("Good day.");
+        await UntilQuietWith(3);
+        Assert.DoesNotContain("well", told);
+
+        (_memory.Actions, _engines.Json) = ([Well], """{"does":"go to the well"}""");
+        told.Clear();
+        _loop.Say("Go to the well.");
+        await UntilQuietWith(5);
+        Assert.Equal(["Idle"], told.Skip(told.IndexOf("well") + 1).Where(t => t != "Speaking"));
+        Assert.Single(told, "well");
+
+        _engines.Json = """{"does":"only talk"}""";
+        _loop.Say("How deep is it?");
+        await UntilQuietWith(7);
+        Assert.Single(told, "well");
+    }
+
+    [Fact]
+    public async Task Wish_IsDoneAtOnce_AndTheAnswerFits()
+    {
+        Start(goesOnAfter: null, isQuick: true);
+        var told = Follow();
+        (_memory.Actions, _engines.Json) = ([Well, new("come", "come here")], """{"wants":"well","does":"come here"}""");
+        _loop.Say("Go to the well.");
+        await UntilQuietWith(2);
+
+        // While it still thinks, and only once.
+        Assert.Equal(["Thinking", "well"], told.Take(2));
+        Assert.DoesNotContain("come", told);
+        Assert.EndsWith(PromptBuilder.DoesIt(Mira, "Peter", "go to the well"), _engines.Prompts[^1][^1].Text);
+
+        // Nothing was asked for, but it says that it does something.
+        told.Clear();
+        _engines.Json = """{"wants":"nothing","does":"come here"}""";
+        _loop.Say("How are you?");
+        await UntilQuietWith(4);
+        Assert.Single(told, "come");
+        Assert.True(told.IndexOf("come") > 1);
+        Assert.EndsWith(PromptBuilder.MayDo(Mira, "Peter"), _engines.Prompts[^1][^1].Text);
+    }
+
+    [Fact]
+    public async Task WhatHappensInAGame_IsAnswered_ButNotForEver()
+    {
+        Start(goesOnAfter: null, history: [User("Hello."), Assistant("Hello.")]);
+        var heard = new List<ConversationMessage>();
+        _loop.MessageChanged += heard.Add;
+
+        // Whoever opens an old conversation has not said anything yet.
+        _loop.Notice("A bell rings.");
+        await UntilQuietWith(3);
+        _loop.Say("What was that?");
+        await UntilQuietWith(5);
+        Assert.Equal("What was that?", _memory.Messages[3].Text);
+
+        for (var i = 0; i < 3; i++)
+        {
+            _loop.Notice("{{char}} hears a bell. Narration: not the user's.");
+            await UntilQuietWith(7 + (2 * i));
+        }
+
+        _loop.Notice("It is quiet again.");
+        await UntilQuietWith(12);
+        await StaysAtAsync(12);
+        Assert.Equal("*Mira hears a bell. Narration: not the user's.*", _memory.Messages[5].Text);
+        Assert.Equal(["*A bell rings.*", "What was that?", "*It is quiet again.*"], heard.Where(m => m.Role == ChatRole.User && !m.Text.StartsWith("*Mira") && m.Text != "Still there?").Select(m => m.Text));
+        Assert.All(heard, m => Assert.Equal(m.Role == ChatRole.User && m.Text.StartsWith('*'), m.IsNotice));
     }
 
     [Fact]

@@ -8,7 +8,8 @@ namespace Sarunio.Core.Audio;
 /// <summary>Feeds queued speech to an audio device, and silence while there is none.</summary>
 /// <param name="deviceDelay">How long samples stay in the device's buffer before they are heard.</param>
 /// <param name="echo">Told about everything that is played.</param>
-internal sealed class AudioQueue(int sampleRate, TimeSpan deviceDelay, EchoGuard? echo = null) : IWaveProvider
+/// <param name="place">From where it is heard, which needs a sound for each ear. Null plays one for both.</param>
+internal sealed class AudioQueue(int sampleRate, TimeSpan deviceDelay, EchoGuard? echo = null, SoundPlace? place = null) : IWaveProvider
 {
     private readonly Lock _lock = new();
     private readonly Queue<Clip> _clips = new();
@@ -17,7 +18,13 @@ internal sealed class AudioQueue(int sampleRate, TimeSpan deviceDelay, EchoGuard
     private int _fadePosition;
     private Exception? _failure;
 
-    public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 1);
+    /// <summary>How much of the way to a new place is made with each sample. A jump would be heard as a click.</summary>
+    private readonly float _glide = 1 - MathF.Exp(-1 / (0.03f * sampleRate));
+
+    private float[] _voice = [];
+    private SoundPlace.Ears? _heard;
+
+    public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, place is null ? 1 : 2);
 
     public Task Enqueue(SpeechAudio audio, Action? started)
     {
@@ -56,7 +63,45 @@ internal sealed class AudioQueue(int sampleRate, TimeSpan deviceDelay, EchoGuard
 
     public int Read(Span<byte> buffer)
     {
-        var samples = MemoryMarshal.Cast<byte, float>(buffer);
+        var output = MemoryMarshal.Cast<byte, float>(buffer);
+        if (place is null)
+        {
+            Fill(output);
+        }
+        else
+        {
+            if (_voice.Length < output.Length / 2)
+            {
+                _voice = new float[output.Length / 2];
+            }
+
+            var voice = _voice.AsSpan(0, output.Length / 2);
+            Fill(voice);
+            Spread(voice, output, place.Heard);
+        }
+
+        echo?.AddPlayed(output);
+
+        // Always a full buffer: returning less would end playback.
+        return buffer.Length;
+    }
+
+    private void Spread(ReadOnlySpan<float> voice, Span<float> output, SoundPlace.Ears wanted)
+    {
+        var (left, right) = _heard ?? wanted;
+        for (var i = 0; i < voice.Length; i++)
+        {
+            left += (wanted.Left - left) * _glide;
+            right += (wanted.Right - right) * _glide;
+            output[2 * i] = voice[i] * left;
+            output[(2 * i) + 1] = voice[i] * right;
+        }
+
+        _heard = new(left, right);
+    }
+
+    private void Fill(Span<float> samples)
+    {
         samples.Clear();
         lock (_lock)
         {
@@ -85,11 +130,6 @@ internal sealed class AudioQueue(int sampleRate, TimeSpan deviceDelay, EchoGuard
                 }
             }
         }
-
-        echo?.AddPlayed(samples);
-
-        // Always a full buffer: returning less would end playback.
-        return buffer.Length;
     }
 
     private async Task FinishAsync(Clip clip)

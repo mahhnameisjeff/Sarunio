@@ -21,9 +21,9 @@ public sealed class AudioPlayer : IAudioOutput
     /// <summary>Told about everything that is played, so a microphone can tell it from the user.</summary>
     public EchoGuard? Echo { get; init; }
 
-    public async Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct)
+    public async Task<IAudioSession> OpenAsync(int sampleRate, CancellationToken ct, SoundPlace? place = null)
     {
-        var queue = new AudioQueue(sampleRate, Latency, Echo);
+        var queue = new AudioQueue(sampleRate, Latency, Echo, place);
         try
         {
             return await Task.Run(() => new Session(queue, Open(queue)), ct).ConfigureAwait(false);

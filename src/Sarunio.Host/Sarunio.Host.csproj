@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Talks with a game instead of a window; see BridgeConnection in Sarunio.Bridge. -->
+  <Import Project="..\Backends.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>..\Sarunio.Cli\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.Host.Tests" />
+    <PackageReference Include="System.CommandLine" />
+    <ProjectReference Include="..\Sarunio.Bridge\Sarunio.Bridge.csproj" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+  </ItemGroup>
+
+</Project>

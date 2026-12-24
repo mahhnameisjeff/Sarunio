@@ -88,6 +88,9 @@ public sealed record ConversationMessage(int Id, ChatRole Role, string Text, boo
     /// <summary>Said out of character, to direct it: it is shown, but neither remembered nor saved.</summary>
     public bool IsAside { get; init; }
 
+    /// <summary>Nobody said it: a game told that it happened; see <see cref="ConversationLoop.Notice"/>.</summary>
+    public bool IsNotice { get; init; }
+
     /// <summary>How many messages of the conversation came before it, once it is part of it; see <see cref="ConversationLoop.Edit"/>.</summary>
     public int? Position { get; init; }
 }
@@ -112,6 +115,9 @@ public sealed class ConversationLoop : IDisposable
 
     /// <summary>So often in a row the character goes on by itself. Then it waits, because the user may have left.</summary>
     private const int MostUnasked = 3;
+
+    /// <summary>The character does what the user asked for, so its answer needs no second look.</summary>
+    private bool _hasActed;
 
     /// <summary>For each recent reply, whether it had a tone of voice.</summary>
     private readonly List<bool> _moods = [];
@@ -200,6 +206,9 @@ public sealed class ConversationLoop : IDisposable
 
     /// <summary>The character agreed to send a picture, and has said so. Carries the conversation up to there; see <see cref="PictureRequest"/>.</summary>
     public event Action<IReadOnlyList<ChatMessage>>? PictureOffered;
+
+    /// <summary>The character does something besides talking. Raised before it answers a request, or while it says that it does something; see <see cref="ConversationMemory.Actions"/>.</summary>
+    public event Action<CharacterAction>? ActionChosen;
 
     public ConversationState State
     {
@@ -370,6 +379,13 @@ public sealed class ConversationLoop : IDisposable
 
     /// <summary>The character goes on without the user, and in a scene they talk with each other. Whoever speaks now ends first.</summary>
     public void GoOn() => _turns.Writer.TryWrite(new Turn(null, null, TimeProvider.System.GetTimestamp()) { GoesOn = true });
+
+    /// <summary>
+    /// Something has happened in a game, and the character reacts to it. It never interrupts. After a few times without a word
+    /// from the user the character only remembers it, so that what it does and what comes of it do not go on for ever.
+    /// </summary>
+    /// <param name="what">In a sentence, for example "The bell rings."</param>
+    public void Notice(string what) => _turns.Writer.TryWrite(new Turn(null, Happening.Write(PromptBuilder.FillNames(what, _parts.Memory.Character, _parts.UserName)), TimeProvider.System.GetTimestamp()) { IsNotice = true });
 
     /// <summary>Forgets what the user said last, with the answer to it; see <see cref="TakenBack"/>.</summary>
     public void TakeBack()
@@ -552,7 +568,7 @@ public sealed class ConversationLoop : IDisposable
         }
 
         // Directions are for one character: in a scene it would not be clear who is meant.
-        if (_parts.Cast is null && !string.IsNullOrWhiteSpace(text))
+        if (_parts.Cast is null && !turn.IsNotice && !string.IsNullOrWhiteSpace(text))
         {
             text = turn.Samples is not null && DirectsNext ? OutOfCharacter.Write(text) : text;
             if (OutOfCharacter.TryRead(text, out var wish))
@@ -565,7 +581,7 @@ public sealed class ConversationLoop : IDisposable
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(text))
+        if (!turn.IsNotice && !string.IsNullOrWhiteSpace(text))
         {
             var isTold = Happening.TryRead(text, out var what);
             if (isTold && what.Length == 0)
@@ -586,7 +602,22 @@ public sealed class ConversationLoop : IDisposable
         if (!string.IsNullOrWhiteSpace(text))
         {
             await _parts.Memory.AddAsync(new ChatMessage(ChatRole.User, text), ct).ConfigureAwait(false);
-            MessageChanged?.Invoke(new ConversationMessage(++_lastId, ChatRole.User, text, IsComplete: true) { Position = _parts.Memory.Messages.Count - 1 });
+            MessageChanged?.Invoke(new ConversationMessage(++_lastId, ChatRole.User, text, IsComplete: true) { Position = _parts.Memory.Messages.Count - 1, IsNotice = turn.IsNotice });
+        }
+
+        if (turn.IsNotice)
+        {
+            bool isEnough;
+            lock (_lock)
+            {
+                isEnough = _unasked >= MostUnasked;
+            }
+
+            if (isEnough)
+            {
+                DetailLog.Write("Reply", "None, because the user has said nothing for a while");
+                return;
+            }
         }
 
         // Someone who is still talking gets one answer to everything, once they are done.
@@ -597,7 +628,7 @@ public sealed class ConversationLoop : IDisposable
             return;
         }
 
-        await ReplyAsync(_parts.Cast is null ? stop => WriteReplyAsync(clock, stop) : null, (turn.Ended, transcribed, clock), ct).ConfigureAwait(false);
+        await ReplyAsync(_parts.Cast is null ? stop => WriteReplyAsync(clock, stop) : null, (turn.Ended, transcribed, clock), ct, isUnasked: turn.IsNotice).ConfigureAwait(false);
     }
 
     /// <summary>Whether the user's words are left out, so nobody answers them; see <see cref="ContentRules"/>.</summary>
@@ -679,16 +710,70 @@ public sealed class ConversationLoop : IDisposable
     /// <summary>An answer when the user spoke last. Otherwise the character speaks first, or goes on by itself.</summary>
     private async IAsyncEnumerable<string> WriteReplyAsync(TurnClock? clock, [EnumeratorCancellation] CancellationToken ct)
     {
+        var wish = await FindWishAsync(ct).ConfigureAwait(false);
+        _hasActed = wish is not null;
+        if (wish is not null)
+        {
+            ActionChosen?.Invoke(wish);
+        }
+
         var prompt = await (_parts.Memory.Messages switch
         {
             [] => _parts.Memory.BuildOpeningAsync(ct),
-            [.., { Role: ChatRole.User }] => _parts.Memory.BuildPromptAsync(ct),
+            [.., { Role: ChatRole.User }] => _parts.Memory.BuildPromptAsync(ct, wish),
             _ => _parts.Memory.BuildGoingOnAsync(ct),
         }).ConfigureAwait(false);
         clock?.Mark("prompt");
         await foreach (var piece in _parts.Chat.StreamReplyAsync(prompt, KnownNames.Protect(_parts.Sampler, prompt, _parts.Memory.Names), ct).ConfigureAwait(false))
         {
             yield return piece;
+        }
+    }
+
+    /// <summary>What the user wants the character to do. A slow engine is not asked: the answer would have to wait too long.</summary>
+    private async Task<CharacterAction?> FindWishAsync(CancellationToken ct)
+    {
+        var memory = _parts.Memory;
+        if (memory is not { TracksPlace: true, Actions: { Count: > 0 } actions } || memory.Messages is not [.., { Role: ChatRole.User }] said)
+        {
+            return null;
+        }
+
+        await memory.GetReadyAsync(ct).ConfigureAwait(false);
+        return await FindActionAsync("The user wants", () => CharacterAction.FindWishAsync(_parts.Chat, _parts.Sampler, memory.Character, _parts.UserName, actions, memory.Surroundings, said, ct)).ConfigureAwait(false);
+    }
+
+    /// <summary>Finds out whether the character does something now, by what it said, and tells the game.</summary>
+    /// <param name="answer">What the character has written just now.</param>
+    private async Task ActAsync(string answer, CancellationToken ct)
+    {
+        var memory = _parts.Memory;
+        if (_hasActed || _parts.Cast is not null || memory.Actions is not { Count: > 0 } actions || memory.Messages is not { Count: > 0 } said || ReplyMood.Remove(answer).Length == 0)
+        {
+            return;
+        }
+
+        if (await FindActionAsync("The character does", () => CharacterAction.ChooseAsync(_parts.Chat, _parts.Sampler, memory.Character, _parts.UserName, actions, memory.Surroundings,
+            [.. said, new ChatMessage(ChatRole.Assistant, answer)], ct)).ConfigureAwait(false) is { } action)
+        {
+            ActionChosen?.Invoke(action);
+        }
+    }
+
+    /// <summary>A conversation goes on without it. An engine that is really broken says so at the next reply.</summary>
+    private static async Task<CharacterAction?> FindActionAsync(string what, Func<Task<CharacterAction?>> ask)
+    {
+        try
+        {
+            var started = TimeProvider.System.GetTimestamp();
+            var action = await ask().ConfigureAwait(false);
+            DetailLog.Write("Game", string.Create(CultureInfo.InvariantCulture, $"{what}: {action?.Id ?? "nothing"}, found out in {TimeProvider.System.GetElapsedTime(started).TotalMilliseconds:F0} ms"));
+            return action;
+        }
+        catch (EngineException e)
+        {
+            DebugLog.Write("Game", "It was not found out what the character is to do", e.Message);
+            return null;
         }
     }
 
@@ -869,6 +954,8 @@ public sealed class ConversationLoop : IDisposable
             // which has its own; a summary then would only make the voice wait, and the next reply starts one anyway.
             if (!isAside)
             {
+                // First, because that can be seen.
+                await ActAsync(string.Concat(parts.Select(p => p.Written)), reply.Token).ConfigureAwait(false);
                 _parts.Memory.Tidy();
             }
 
@@ -935,6 +1022,11 @@ public sealed class ConversationLoop : IDisposable
             if (!isAside && !ct.IsCancellationRequested)
             {
                 _parts.Memory.NotePlace();
+                if (finished && _parts.Memory is { Actions.Count: > 0, TracksPlace: false })
+                {
+                    // The question took the conversation's place in an engine that keeps only one of them.
+                    _parts.Memory.ReadAhead();
+                }
             }
 
             DetailLog.Write("Reply", finished ? "Said to the end" : "Ended early");
@@ -1045,6 +1137,9 @@ public sealed class ConversationLoop : IDisposable
 
         /// <summary>The user did not ask for that either; see <see cref="GoesOnAfter"/>.</summary>
         public bool IsUnasked { get; init; }
+
+        /// <summary>The text is something that happened in a game.</summary>
+        public bool IsNotice { get; init; }
 
         /// <summary>The user's message at this position is said again in the words of the turn.</summary>
         public int? EditsFrom { get; init; }
