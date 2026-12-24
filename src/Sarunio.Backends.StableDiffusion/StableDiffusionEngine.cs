@@ -159,9 +159,16 @@ internal sealed class StableDiffusionEngine : IImageGenerator
             parameters["params_backend"] = "cpu";
         }
 
-        if (VersionOf(options).EngineArguments is { } arguments)
+        var version = VersionOf(options);
+        if (version.EngineArguments is { } arguments)
         {
             parameters["model_args"] = arguments;
+        }
+
+        if (version.AttentionScale is { } scale)
+        {
+            parameters["attn_type"] = "diffusion=flash";
+            parameters["attn_scale"] = scale;
         }
 
         return parameters;
@@ -226,6 +233,11 @@ internal sealed class StableDiffusionEngine : IImageGenerator
         if (used.Count > 0)
         {
             options["loras"] = used.ConvertAll(a => new AddOn(a.Path, a.Strength));
+        }
+
+        if (version.SamplerArguments is { } arguments)
+        {
+            options["sample.args"] = arguments;
         }
 
         if (version.FlowShift is { } shift)

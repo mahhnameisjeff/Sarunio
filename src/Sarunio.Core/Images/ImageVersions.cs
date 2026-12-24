@@ -40,6 +40,15 @@ public sealed record ImageVersion(ImageModelFamily Family, string Id, string Nam
     /// <summary>What the engine has to be told when it loads the model, as "model_args".</summary>
     public string? EngineArguments { get; init; }
 
+    /// <summary>What the engine has to be told for each picture, as "sample.args".</summary>
+    public string? SamplerArguments { get; init; }
+
+    /// <summary>
+    /// What the numbers in its attention are made smaller by, for a model whose numbers get too large for a graphics card and
+    /// then draws noise. The engine can do that only with flash attention, which is slower on some cards.
+    /// </summary>
+    public double? AttentionScale { get; init; }
+
     /// <summary>What the file has to hold, see <see cref="ImageModelShape.Contents"/>; null where the contents do not tell.</summary>
     internal string? Contents { get; init; }
 
@@ -57,6 +66,8 @@ public sealed record ImageVersion(ImageModelFamily Family, string Id, string Nam
 public static partial class ImageVersions
 {
     private const string Setting = "version";
+
+    private const double MageFlowScale = 1.0 / 128;
 
     /// <summary>For a model that is not known. The engine may still know it.</summary>
     private static readonly ImageVersion Unknown = new(ImageModelFamily.Other, "", "diffusion model", 1024, 20, 1);
@@ -151,9 +162,13 @@ public static partial class ImageVersions
         .. WithFewSteps(new(ImageModelFamily.Iris, "iris", "Iris 3B", 1024, 20, 3) { DrawsPixels = true }, 4),
         new(ImageModelFamily.Fibo2, "fibo-2-edit-turbo", "Fibo 2.0 Edit Turbo", 1024, 4, 1) { IsFewStep = true, Edits = true, Names = FewSteps() },
         new(ImageModelFamily.Fibo2, "fibo-2", "Fibo 2.0", 1024, 20, 5) { Edits = true },
-        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow-edit", "Mage-Flow Edit", 1024, 20, 5) { Edits = true, Names = Edit() }, 4),
-        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow", "Mage-Flow", 1024, 20, 5), 4),
-        .. WithFewSteps(new(ImageModelFamily.SefiImage, "sefi-image", "SeFi-Image", 1024, 20, 4), 4),
+
+        // Without the scale it draws only noise on an RX 6700 XT.
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow-edit", "Mage-Flow Edit", 1024, 20, 5) { Edits = true, Names = Edit(), AttentionScale = MageFlowScale }, 4),
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow", "Mage-Flow", 1024, 20, 5) { AttentionScale = MageFlowScale }, 4),
+
+        // The version for few steps was made without this (docs/models/sefi_image.md there).
+        .. WithFewSteps(new(ImageModelFamily.SefiImage, "sefi-image", "SeFi-Image", 1024, 20, 4) { SamplerArguments = "sefi_alpha=0.3" }, 4),
         new(ImageModelFamily.MiniMaxH3Image, "minimax-h3-image", "MiniMax-H3-Image", 1024, 6, 1)
         {
             IsFewStep = true, Edits = true, Noise = [1, 0.9675236940383911, 0.8875485062599182, 0.75, 0.5327739119529724, 0.23200887441635132, 0],
@@ -179,7 +194,7 @@ public static partial class ImageVersions
     public static ImageVersion Recognize(ImageModelShape shape, string? path)
     {
         var possible = ListFor(shape);
-        foreach (var name in new[] { Path.GetFileNameWithoutExtension(path), shape.Title }.OfType<string>().Select(Simplify))
+        foreach (var name in new[] { NameOf(path), shape.Title }.OfType<string>().Select(Simplify))
         {
             if (possible.FirstOrDefault(v => v.Names?.IsMatch(name) == true) is { } version)
             {
@@ -215,6 +230,20 @@ public static partial class ImageVersions
         return version;
     }
 
+    /// <summary>Many files of Hugging Face are only called "model", and the folder says what they are, such as "turbo".</summary>
+    private static string? NameOf(string? path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (name is null || !NoName().IsMatch(Simplify(name)))
+        {
+            return name;
+        }
+
+        var folder = Path.GetDirectoryName(path);
+        var isPart = Path.GetFileName(folder)?.ToLowerInvariant() is "transformer" or "unet";
+        return $"{Path.GetFileName(isPart ? Path.GetDirectoryName(folder) : folder)}-{name}";
+    }
+
     private static string Simplify(string name) => Separators().Replace(name.ToLowerInvariant(), "-");
 
     /// <summary>Those for few steps mostly say for how many.</summary>
@@ -243,6 +272,7 @@ public static partial class ImageVersions
             Sampler = "euler",
             Schedule = isStableDiffusion ? "sgm_uniform" : null,
             IsFewStep = true,
+            SamplerArguments = null,
             Names = Both(version.Names, FewSteps()),
         };
         if (isStableDiffusion)
@@ -258,6 +288,9 @@ public static partial class ImageVersions
 
     [GeneratedRegex(@"[\s_.+]+", RegexOptions.CultureInvariant)]
     private static partial Regex Separators();
+
+    [GeneratedRegex(@"^(?:diffusion-pytorch-)?model(?:-b?fp?\d+)?(?:-\d{5}-of-\d{5})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex NoName();
 
     /// <summary>"Hyper" is a way to need fewer steps, "hyperrealistic" is a style.</summary>
     [GeneratedRegex(@"turbo|lightning|schnell|hyper(?!-?real)(?=$|[-\d]|sd|xl|baked|vae|pruned|fp)|(?<!\d)1?\d-?steps?(?![a-z])", RegexOptions.CultureInvariant)]

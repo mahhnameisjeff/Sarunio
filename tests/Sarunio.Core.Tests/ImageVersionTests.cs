@@ -219,6 +219,9 @@ public class ImageVersionTests
         Assert.All(new[] { Ask(ImageModelFamily.MiniMaxH3Image, "minimax-h3-image"), Ask(ImageModelFamily.PH3Image, "p-h3-image") }, asked =>
             Assert.Equal((long)asked["sample.steps"] + 1, Assert.IsAssignableFrom<IReadOnlyList<double>>(asked["sample.sigmas"]).Count));
 
+        Assert.Equal("sefi_alpha=0.3", Ask(ImageModelFamily.SefiImage, "sefi-image")["sample.args"]);
+        Assert.False(Ask(ImageModelFamily.SefiImage, "sefi-image-few").ContainsKey("sample.args"));
+
         // They have no small version of the picture that could be drawn again larger, or be turned into pixels piece by piece.
         var pixels = Ask(ImageModelFamily.ChromaRadiance, "chroma-radiance", new() { Size = 1536 });
         Assert.False(pixels.ContainsKey("hires.enabled") || pixels.ContainsKey("vae_tiling.enabled"));
@@ -229,6 +232,18 @@ public class ImageVersionTests
             Assert.True(v.Schedule is null || ImageQualities.Schedules.Any(s => s.Id == v.Schedule), v.Id);
         });
     }
+
+    /// <summary>Many files are called the same, and lie in a folder that says more.</summary>
+    [Theory]
+    [InlineData(@"C:\iris-3b\turbo\model.safetensors", "iris-few")]
+    [InlineData(@"C:\iris-3b\model.safetensors", "iris")]
+    [InlineData(@"C:\iris-3b-turbo\transformer\diffusion_pytorch_model.fp16.safetensors", "iris-few")]
+    [InlineData(@"C:\iris-3b-turbo\transformer\diffusion_pytorch_model-00001-of-00003.safetensors", "iris-few")]
+    [InlineData(@"C:\turbo\iris-3b.safetensors", "iris")]
+    [InlineData("model.safetensors", "iris")]
+    [InlineData(null, "iris")]
+    public void Folder_SaysWhatAFileWithoutANameIs(string? path, string version) =>
+        Assert.Equal(version, ImageVersions.Recognize(new(ImageModelFamily.Iris, false, true), path).Id);
 
     /// <summary>It has the names of Z-Image, and only a note for another program tells it apart.</summary>
     [Fact]

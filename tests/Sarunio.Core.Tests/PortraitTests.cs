@@ -53,6 +53,23 @@ public sealed class PortraitTests
         Assert.Equal("cpu", StableDiffusionEngine.CreateParameters(Options(true, true) with { UseGpuMemory = false })["params_backend"]);
     }
 
+    /// <summary>Its numbers get too large for some graphics cards, which then draw noise.</summary>
+    [Fact]
+    public void MageFlow_IsDrawnWithSmallerNumbers()
+    {
+        using var files = new TestModelFiles();
+        var file = files.Write("part.bin", []);
+        Dictionary<string, object> For(string model, ImageModelFamily family) => StableDiffusionEngine.CreateParameters(new(model, new(family, false, false),
+            new ModelSettings { EngineSettings = new[] { "vae", "llm" }.ToDictionary(n => n, _ => JsonSerializer.SerializeToElement(file)) }, UseGpuMemory: true));
+
+        Assert.All(new[] { "mage_flow_int8.safetensors", "mage_flow_turbo.safetensors" }, name =>
+        {
+            var mage = For(name, ImageModelFamily.MageFlow);
+            Assert.Equal(("diffusion=flash", 0.0078125), (mage["attn_type"], mage["attn_scale"]));
+        });
+        Assert.DoesNotContain("attn_type", For("z_image.gguf", ImageModelFamily.ZImage).Keys);
+    }
+
     /// <summary>The engine reads a split model by its list of parts, and SenseNova by its folder, where its words are too.</summary>
     [Fact]
     public void SplitModels_AreGivenToTheEngineTheWayItReadsThem()
