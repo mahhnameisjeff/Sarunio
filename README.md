@@ -72,7 +72,10 @@ The rest of this list says more about each.
   talk, who you are to them and what they know; that is kept word for word.
 - **Take a character along:** export the whole character to one file, with every picture and the voice made for them, and
   import it on another PC. Or export a card (PNG or JSON) that SillyTavern and KoboldCpp read too. Your conversations and what
-  the character remembers about you are never in it.
+  the character remembers about you are not in these files. To go on with a story on another PC, choose "Whole character with
+  conversations": that file has them too, and everyone who has it can read them.
+- **Gone means gone:** deleting a character also deletes your conversations with them and what they remember about you, for
+  good. Only their texts, pictures and voice go to the recycle bin. What was said in scenes with others stays.
 - **Pictures (optional, needs Vulkan):** draw a portrait of a character from its description, or draw what is happening in
   the conversation right now, with wishes of your own if you like ("at night, from far away"). Pictures from the chat stay in
   the conversation, and each character keeps all its pictures; click the portrait, in the chat or on the Characters screen,

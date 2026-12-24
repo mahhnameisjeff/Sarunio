@@ -76,22 +76,22 @@ public sealed partial class ChatHistoryStore(string dataFolder)
 
     private static SavedConversation Open(SqliteConnection connection, string characterId) => Find(connection, characterId) ?? Create(connection, characterId);
 
-    private static SavedConversation? Find(SqliteConnection connection, string characterId)
+    private static SavedConversation? Find(SqliteConnection connection, string characterId) => Find(connection, characterId, FindCurrent(connection, characterId));
+
+    private static SavedConversation? Find(SqliteConnection connection, string characterId, long id)
     {
-        using var find = Command(connection,
-            "SELECT id, notes, summarized_count FROM conversations WHERE id = $id", ("$id", FindCurrent(connection, characterId)));
+        using var find = Command(connection, "SELECT notes, summarized_count FROM conversations WHERE id = $id", ("$id", id));
         using var found = find.ExecuteReader();
         if (!found.Read())
         {
             return null;
         }
 
-        var id = found.GetInt64(0);
         var messages = ReadMessages(connection, id, 0);
         return new SavedConversation(id, messages)
         {
-            Notes = ToNotes(found.GetString(1)),
-            SummarizedCount = Math.Clamp(found.GetInt32(2), 0, messages.Count),
+            Notes = ToNotes(found.GetString(0)),
+            SummarizedCount = Math.Clamp(found.GetInt32(1), 0, messages.Count),
             Memory = ReadMemory(connection, characterId),
             Pinned = ReadMemory(connection, characterId, Pinned),
             Relationship = ReadRelationship(connection, characterId),
@@ -141,13 +141,14 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         return (IReadOnlyList<(ChatMessage, DateTimeOffset)>)[.. ReadMessages(connection, conversationId, 0).Zip(times, (message, saidAt) => (message, saidAt ?? default))];
     }, ct);
 
-    /// <summary>Ids of all characters and scenes in which something was ever said or remembered, also of deleted ones.</summary>
+    /// <summary>Ids of all characters and scenes in which something was ever said or remembered, and of everyone in a scene. Some may be deleted.</summary>
     public Task<IReadOnlySet<string>> ListCharactersAsync(CancellationToken ct = default) => RunAsync(connection =>
     {
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using var list = Command(connection,
             "SELECT character_id FROM conversations c WHERE EXISTS (SELECT 1 FROM messages WHERE conversation_id = c.id) UNION SELECT character_id FROM memories "
-            + "UNION SELECT character_id FROM pinned_memories UNION SELECT character_id FROM relationships UNION SELECT character_id FROM speakers");
+            + "UNION SELECT character_id FROM pinned_memories UNION SELECT character_id FROM relationships UNION SELECT character_id FROM speakers "
+            + "UNION SELECT member.value FROM scenes, json_each(scenes.scene, '$.characterIds') member");
         using var rows = list.ExecuteReader();
         while (rows.Read())
         {
@@ -170,6 +171,29 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         OverwriteDeleted(connection);
         using var delete = Command(connection, "DELETE FROM conversations");
         return delete.ExecuteNonQuery();
+    }, ct);
+
+    /// <summary>
+    /// Deletes a character for good: what was said with it, what it remembers, and its files; all of it, or nothing when
+    /// something fails. What was said in scenes stays, because the others were there too.
+    /// </summary>
+    /// <param name="deleteFiles">See <see cref="CharacterStore.Delete"/>. Comes last, because it cannot be taken back here.</param>
+    public Task DeleteCharacterAsync(string characterId, Action deleteFiles, CancellationToken ct = default) => RunAsync(connection =>
+    {
+        OverwriteDeleted(connection);
+        using var change = connection.BeginTransaction();
+        using var delete = Command(connection, """
+            DELETE FROM conversations WHERE character_id = $character;
+            DELETE FROM memories WHERE character_id = $character;
+            DELETE FROM pinned_memories WHERE character_id = $character;
+            DELETE FROM relationships WHERE character_id = $character;
+            DELETE FROM meaning_vectors WHERE character_id = $character;
+            DELETE FROM learned_in_scenes WHERE character_id = $character;
+            """, ("$character", characterId));
+        delete.ExecuteNonQuery();
+        deleteFiles();
+        change.Commit();
+        return true;
     }, ct);
 
     /// <summary>The character goes on with an earlier conversation. The others stay as they are.</summary>
@@ -206,39 +230,52 @@ public sealed partial class ChatHistoryStore(string dataFolder)
     public Task AddMessageAsync(long conversationId, int position, ChatMessage message, CancellationToken ct = default) => RunAsync(connection =>
     {
         using var change = connection.BeginTransaction();
-        using var add = Command(connection, """
-            INSERT INTO messages (conversation_id, position, role, text, said_at) VALUES ($id, $position, $role, $text, $now);
-            INSERT INTO speakers (conversation_id, position, character_id, name) SELECT $id, $position, $speaker, $name WHERE $speaker IS NOT NULL;
-            """, ("$id", conversationId), ("$position", position), ("$role", message.Role == ChatRole.User ? "user" : "assistant"), ("$text", message.Text), ("$now", Now()),
-            ("$speaker", (object?)message.By?.Id ?? DBNull.Value), ("$name", (object?)message.By?.Name ?? DBNull.Value));
-        add.ExecuteNonQuery();
+        AddMessage(connection, conversationId, position, message, Now());
         change.Commit();
         return true;
     }, ct);
+
+    private static void AddMessage(SqliteConnection connection, long conversationId, int position, ChatMessage message, string saidAt)
+    {
+        using var add = Command(connection, """
+            INSERT INTO messages (conversation_id, position, role, text, said_at) VALUES ($id, $position, $role, $text, $said);
+            INSERT INTO speakers (conversation_id, position, character_id, name) SELECT $id, $position, $speaker, $name WHERE $speaker IS NOT NULL;
+            """, ("$id", conversationId), ("$position", position), ("$role", message.Role == ChatRole.User ? "user" : "assistant"), ("$text", message.Text), ("$said", saidAt),
+            ("$speaker", (object?)message.By?.Id ?? DBNull.Value), ("$name", (object?)message.By?.Name ?? DBNull.Value));
+        add.ExecuteNonQuery();
+    }
 
     public Task AddPictureAsync(long conversationId, SavedPicture picture, CancellationToken ct = default) => RunAsync(connection =>
     {
         using var change = connection.BeginTransaction();
-        using var add = Command(connection, """
-            INSERT OR REPLACE INTO pictures (conversation_id, file_name, position, drawn_at) VALUES ($id, $file, $position, $now);
-            INSERT INTO noticed_pictures (conversation_id, file_name, shows) SELECT $id, $file, $shows WHERE $shows IS NOT NULL;
-            INSERT INTO sent_pictures (conversation_id, file_name, position) SELECT $id, $file, $sent WHERE $sent IS NOT NULL;
-            INSERT INTO other_pictures (conversation_id, file_name) SELECT $id, $file WHERE $other;
-            """, ("$id", conversationId), ("$file", picture.FileName), ("$position", picture.Position), ("$now", Now()), ("$shows", (object?)picture.Shows ?? DBNull.Value),
-            ("$sent", (object?)picture.SentWith ?? DBNull.Value), ("$other", picture.IsOther));
-        add.ExecuteNonQuery();
+        AddPicture(connection, conversationId, picture, Now());
         change.Commit();
         return true;
     }, ct);
 
+    private static void AddPicture(SqliteConnection connection, long conversationId, SavedPicture picture, string drawnAt)
+    {
+        using var add = Command(connection, """
+            INSERT OR REPLACE INTO pictures (conversation_id, file_name, position, drawn_at) VALUES ($id, $file, $position, $drawn);
+            INSERT INTO noticed_pictures (conversation_id, file_name, shows) SELECT $id, $file, $shows WHERE $shows IS NOT NULL;
+            INSERT INTO sent_pictures (conversation_id, file_name, position) SELECT $id, $file, $sent WHERE $sent IS NOT NULL;
+            INSERT INTO other_pictures (conversation_id, file_name) SELECT $id, $file WHERE $other;
+            """, ("$id", conversationId), ("$file", picture.FileName), ("$position", picture.Position), ("$drawn", drawnAt), ("$shows", (object?)picture.Shows ?? DBNull.Value),
+            ("$sent", (object?)picture.SentWith ?? DBNull.Value), ("$other", picture.IsOther));
+        add.ExecuteNonQuery();
+    }
+
     /// <summary>The character got to see a picture it had noticed.</summary>
     /// <param name="position">Which words of the user let it.</param>
-    public Task SetPictureSeenAsync(long conversationId, string fileName, int position, CancellationToken ct = default) => RunAsync(connection =>
+    public Task SetPictureSeenAsync(long conversationId, string fileName, int position, CancellationToken ct = default) =>
+        RunAsync(connection => SetPictureSeen(connection, conversationId, fileName, position), ct);
+
+    private static int SetPictureSeen(SqliteConnection connection, long conversationId, string fileName, int position)
     {
         using var set = Command(connection, "UPDATE noticed_pictures SET seen_at = $position WHERE conversation_id = $id AND file_name = $file",
             ("$id", conversationId), ("$file", fileName), ("$position", position));
         return set.ExecuteNonQuery();
-    }, ct);
+    }
 
     /// <summary>Stores how the user directs the character in this conversation, in place of what was stored before.</summary>
     public Task SaveDirectionsAsync(long conversationId, IReadOnlyList<string> directions, CancellationToken ct = default) => RunAsync(connection =>
@@ -247,25 +284,34 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         using var change = connection.BeginTransaction();
         using var clear = Command(connection, "DELETE FROM directions WHERE conversation_id = $id", ("$id", conversationId));
         clear.ExecuteNonQuery();
+        AddDirections(connection, conversationId, directions);
+        change.Commit();
+        return true;
+    }, ct);
+
+    private static void AddDirections(SqliteConnection connection, long conversationId, IReadOnlyList<string> directions)
+    {
         for (var i = 0; i < directions.Count; i++)
         {
             using var add = Command(connection, "INSERT INTO directions (conversation_id, position, direction) VALUES ($id, $position, $direction)",
                 ("$id", conversationId), ("$position", i), ("$direction", directions[i]));
             add.ExecuteNonQuery();
         }
-
-        change.Commit();
-        return true;
-    }, ct);
+    }
 
     /// <summary>Stores what the character looks like now, in place of what was stored before.</summary>
     public Task SaveLookAsync(long conversationId, KnownLook look, CancellationToken ct = default) => RunAsync(connection =>
     {
         OverwriteDeleted(connection);
+        return WriteLook(connection, conversationId, look);
+    }, ct);
+
+    private static int WriteLook(SqliteConnection connection, long conversationId, KnownLook look)
+    {
         using var save = Command(connection, "INSERT OR REPLACE INTO looks (conversation_id, message_count, look) VALUES ($id, $count, $look)",
             ("$id", conversationId), ("$count", look.Count), ("$look", JsonStore.Serialize(look)));
         return save.ExecuteNonQuery();
-    }, ct);
+    }
 
     /// <summary>Takes messages back, from a position to the end, with the pictures drawn after them.</summary>
     public Task DeleteFromAsync(long conversationId, int position, CancellationToken ct = default) => RunAsync(connection =>
@@ -391,7 +437,7 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         using var rows = read.ExecuteReader();
         while (rows.Read())
         {
-            times.Add(DateTimeOffset.TryParse(rows.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var said) ? said : null);
+            times.Add(ToTime(rows.GetString(0)));
         }
 
         return times;
@@ -436,7 +482,14 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         return read.ExecuteScalar() is string look ? JsonStore.Deserialize<KnownLook>(look) : null;
     }
 
-    private static string Now() => DateTimeOffset.UtcNow.ToString("O");
+    private static string Now() => ToText(DateTimeOffset.UtcNow);
+
+    /// <summary>Always the same length and in UTC, so the database can sort by it.</summary>
+    private static string ToText(DateTimeOffset time) => time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+
+    /// <returns>Null when it is no time.</returns>
+    private static DateTimeOffset? ToTime(string stored) =>
+        DateTimeOffset.TryParse(stored, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time) ? time : null;
 
     private static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object Value)[] values)
     {

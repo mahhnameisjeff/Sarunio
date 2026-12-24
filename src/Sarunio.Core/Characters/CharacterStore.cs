@@ -43,7 +43,7 @@ public sealed partial class CharacterStore(string dataFolder)
         : throw new ArgumentException($"'{character.Id}' cannot be a character id. Use letters, digits, '-' and '_'.", nameof(character));
 
     /// <summary>Turns "Old Smith" into "old-smith", numbered when there already is one.</summary>
-    /// <param name="taken">More ids to avoid: a deleted character's conversations are kept under its id, and are nobody else's.</param>
+    /// <param name="taken">More ids to avoid: scenes still know a deleted character by its id, and nobody else may take its place there.</param>
     public string CreateId(string name, IReadOnlySet<string>? taken = null)
     {
         var id = new StringBuilder();
@@ -211,7 +211,7 @@ public sealed partial class CharacterStore(string dataFolder)
             : throw new ArgumentException($"'{picture}' is not one of the character's pictures.", nameof(picture));
     }
 
-    /// <summary>Moves the character with its picture to the Windows recycle bin.</summary>
+    /// <summary>Moves the character's files to the Windows recycle bin. See <see cref="ChatHistoryStore.DeleteCharacterAsync"/> for the rest.</summary>
     /// <exception cref="IOException">Windows could not move it.</exception>
     public void Delete(string id)
     {

@@ -94,7 +94,7 @@
                                IsEnabled="{Binding CanExport}"
                                Content="Export"
                                Icon="{ui:SymbolIcon ArrowUpload24}"
-                               ToolTip="Save this character as a file. Your conversations and what they remember about you are not in it.">
+                               ToolTip="Save this character as a file. Your conversations are only in it when you choose that.">
                 <ui:DropDownButton.Flyout>
                     <ContextMenu>
                         <MenuItem AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource Self}}"
@@ -104,6 +104,13 @@
                                   Header="Whole character"
                                   Icon="{ui:SymbolIcon PersonBoard24}"
                                   Tag="For Sarunio on another PC: all their pictures, also those from the chat, and their own voice" />
+                        <MenuItem AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                                  AutomationProperties.Name="Whole character with conversations"
+                                  Click="OnExportWithConversations"
+                                  HeaderTemplate="{StaticResource ExportKind}"
+                                  Header="Whole character with conversations"
+                                  Icon="{ui:SymbolIcon PersonChat24}"
+                                  Tag="Only for yourself, to go on with them on another PC: also everything you said to each other, and what they remember about you" />
                         <MenuItem AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource Self}}"
                                   AutomationProperties.Name="Character card"
                                   Click="OnExportCard"

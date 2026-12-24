@@ -229,14 +229,19 @@ public sealed partial class ChatHistoryStore
     public Task SkipLearningAsync(long conversationId, int messageCount, CancellationToken ct = default) => RunAsync(connection =>
     {
         MarkLearned(connection, conversationId, messageCount);
+        MarkForgotten(connection, conversationId, messageCount);
+        return true;
+    }, ct);
+
+    private static void MarkForgotten(SqliteConnection connection, long conversationId, int messageCount)
+    {
         using var forget = Command(connection, """
             INSERT INTO forgotten (conversation_id, message_count) VALUES ($id, $count)
             ON CONFLICT (conversation_id) DO UPDATE SET message_count = MAX(message_count, excluded.message_count);
             DELETE FROM passages WHERE conversation_id = $id AND first_message < $count;
             """, ("$id", conversationId), ("$count", messageCount));
         forget.ExecuteNonQuery();
-        return true;
-    }, ct);
+    }
 
     private static void MarkLearned(SqliteConnection connection, long conversationId, int messageCount)
     {

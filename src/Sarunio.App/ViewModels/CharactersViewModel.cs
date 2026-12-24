@@ -330,7 +330,7 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
         var character = await Task.Run(
             async () =>
             {
-                var read = await CharacterPack.ReadAsync(path, _store, await new ChatHistoryStore(AppFolders.Data).ListCharactersAsync(ct), ct);
+                var read = await CharacterPack.ReadAsync(path, _store, new ChatHistoryStore(AppFolders.Data), ct);
                 if (read.ModelOverrides.Chat is not { } chat || library?.Find(chat) is not null)
                 {
                     return read;
@@ -343,27 +343,43 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
             },
             ct);
         await ShowNewAsync(character);
+        if ((await new ChatHistoryStore(AppFolders.Data).ListAsync(character.Id, ct)).Count is > 0 and var count)
+        {
+            notes.Add($"{character.Name} came with {(count == 1 ? "a conversation" : $"{count} conversations")}. Press Talk to go on where you stopped.");
+        }
+
         if (character.Voice?.VoiceId == OwnVoice.Id && Voices.All(v => v.Id != OwnVoice.Id))
         {
             notes.Add($"{character.Name}'s own voice came along, but the voice model here cannot speak with it. Until one is used that copies voices, {character.Name} sounds different.");
         }
     }
 
-    /// <param name="isWhole">For Sarunio, with all pictures and the character's own voice. Otherwise a card, which other programs read as well.</param>
     /// <returns>A name for the file of the selected character. A card is a PNG when there is a picture, else JSON.</returns>
-    public string? SuggestExport(bool isWhole)
+    public string? SuggestExport(CharacterFileKind kind)
     {
         if (Selected is not { } item)
         {
             return null;
         }
 
-        return Pictures.ToFileName(item.Name) + (isWhole ? CharacterPack.FileType : _store.FindPortrait(item.Character.Id) is null ? ".json" : ".png");
+        return Pictures.ToFileName(item.Name) + kind switch
+        {
+            CharacterFileKind.Whole => CharacterPack.FileType,
+
+            // Its name tells it from the one that others may have.
+            CharacterFileKind.WithConversations => " with conversations" + CharacterPack.FileType,
+            _ => _store.FindPortrait(item.Character.Id) is null ? ".json" : ".png",
+        };
     }
 
+    /// <summary>A file with conversations is private and lies there for everybody to read, so the user has to want that.</summary>
+    /// <returns>False when the user would rather not.</returns>
+    public async Task<bool> AllowsExportAsync(CharacterFileKind kind) => kind != CharacterFileKind.WithConversations
+        || (Selected is { } item && await Confirm("Export with conversations", $"The file will hold everything you and {item.Name} said to each other, and what {item.Name} remembers about you. "
+            + "It is not protected, so everyone who has it can read it. To give the character to somebody else, choose Whole character instead."));
+
     /// <summary>Writes the selected character to a file the user has chosen.</summary>
-    /// <param name="isWhole">See <see cref="SuggestExport"/>.</param>
-    public Task ExportAsync(string path, bool isWhole) => RunAsync("Exporting…", async ct =>
+    public Task ExportAsync(string path, CharacterFileKind kind) => RunAsync("Exporting…", async ct =>
     {
         Edits.Commit();
         await WaitForStoringAsync();
@@ -373,9 +389,12 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
             await Task.Run(
                 async () =>
                 {
-                    if (isWhole)
+                    if (kind != CharacterFileKind.Card)
                     {
-                        await CharacterPack.WriteAsync(_store, character, path, ct);
+                        var past = kind == CharacterFileKind.WithConversations
+                            ? await new ChatHistoryStore(AppFolders.Data).LoadPastAsync(character.Id, (await AppSettings.LoadAsync(AppFolders.Data, ct)).UserName, ct)
+                            : null;
+                        await CharacterPack.WriteAsync(_store, character, path, past, ct);
                         return;
                     }
 
@@ -633,19 +652,15 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
     [RelayCommand]
     private Task DeleteAsync() => RunAsync("Deleting…", async () =>
     {
-        if (Selected is { } item && await Confirm("Delete character", $"Delete {item.Character.Name}? You can get the character back from the recycle bin."))
+        if (Selected is { } item && await Confirm("Delete character", await DescribeDeletingAsync(item.Character)))
         {
-            if (chat.IsOpenWith(item.Character.Id))
-            {
-                // Nobody is there to talk to any more. The next visit to the chat is with somebody else.
-                await chat.PauseAsync();
-            }
+            await chat.LeaveAsync(item.Character.Id);
 
             // A change that is still on its way to the disk would bring the character back.
             await _storing.WaitAsync();
             try
             {
-                await Task.Run(() => _store.Delete(item.Character.Id));
+                await new ChatHistoryStore(AppFolders.Data).DeleteCharacterAsync(item.Character.Id, () => _store.Delete(item.Character.Id));
                 item.IsDeleted = true;
             }
             finally
@@ -658,6 +673,18 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
             await SelectAsync(Characters.ElementAtOrDefault(Math.Min(index, Characters.Count - 1)));
         }
     });
+
+    /// <summary>Says what is gone for good. Most of it cannot be got back, so nobody may find that out afterwards.</summary>
+    private static async Task<string> DescribeDeletingAsync(Character character)
+    {
+        var (name, history) = (character.Name, new ChatHistoryStore(AppFolders.Data));
+        var count = (await history.ListAsync(character.Id)).Count;
+        var isInScene = (await history.ListScenesAsync()).Any(s => s.CharacterIds.Contains(character.Id));
+        return $"Delete {name}? {(count == 0 ? $"What {name} remembers about you is" : $"{(count == 1 ? "Your conversation" : $"All {count} conversations")} with {name} and what {name} remembers about you are")} deleted for good."
+            + (count == 0 ? "" : $" To keep them, first export {name} with conversations.")
+            + " The texts, pictures and voice go to the recycle bin."
+            + (isInScene ? " What was said in scenes with others stays." : "");
+    }
 
     /// <summary>Makes the selected character the one the chat is with.</summary>
     /// <returns>False when that did not work; <see cref="Error"/> says why.</returns>
@@ -791,18 +818,18 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
     /// <param name="old">The stored fact; null adds one.</param>
     /// <param name="updated">Null removes the fact.</param>
     internal Task ChangeMemoryAsync(CharacterItemViewModel item, string? old, string? updated) =>
-        StoreMemoryAsync(history => history.ChangeMemoryAsync(item.Character.Id, old, updated));
+        StoreMemoryAsync(item, history => history.ChangeMemoryAsync(item.Character.Id, old, updated));
 
     /// <param name="fact">As it is stored; one that is not known yet is added.</param>
     internal Task PinMemoryAsync(CharacterItemViewModel item, string fact, bool isPinned) =>
-        StoreMemoryAsync(history => history.SetPinnedAsync(item.Character.Id, fact, isPinned));
+        StoreMemoryAsync(item, history => history.SetPinnedAsync(item.Character.Id, fact, isPinned));
 
     /// <param name="updated">Null removes the note.</param>
     internal Task ChangeNoteAsync(long conversationId, string old, string? updated) =>
-        StoreMemoryAsync(history => history.ChangeNoteAsync(conversationId, old, updated));
+        StoreMemoryAsync(null, history => history.ChangeNoteAsync(conversationId, old, updated));
 
     internal Task ChangeRelationshipAsync(CharacterItemViewModel item, Relationship relationship) =>
-        StoreMemoryAsync(history => history.ChangeRelationshipAsync(item.Character.Id, relationship));
+        StoreMemoryAsync(item, history => history.ChangeRelationshipAsync(item.Character.Id, relationship));
 
     /// <summary>The selected character forgets everything about the user.</summary>
     [RelayCommand]
@@ -810,16 +837,22 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
     {
         if (Selected is { } item && await Confirm("Clear memory", $"Should {item.Character.Name} forget everything about you? Your conversations stay."))
         {
-            await StoreMemoryAsync(history => history.ClearMemoryAsync(item.Character.Id));
+            await StoreMemoryAsync(item, history => history.ClearMemoryAsync(item.Character.Id));
             await ShowMemoryAsync(item);
         }
     }
 
-    private async Task StoreMemoryAsync(Func<ChatHistoryStore, Task> change)
+    /// <param name="item">Whose memory it is; a change that comes after the character was deleted is dropped. Null when that cannot be.</param>
+    private async Task StoreMemoryAsync(CharacterItemViewModel? item, Func<ChatHistoryStore, Task> change)
     {
         await _storing.WaitAsync();
         try
         {
+            if (item is { IsDeleted: true })
+            {
+                return;
+            }
+
             await change(new ChatHistoryStore(AppFolders.Data));
             chat.UseNewMemory();
         }
@@ -871,7 +904,7 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
         });
         if (relationship is { IsNone: false })
         {
-            await StoreMemoryAsync(history => history.ChangeRelationshipAsync(character.Id, relationship));
+            await StoreMemoryAsync(null, history => history.ChangeRelationshipAsync(character.Id, relationship));
         }
 
         await ShowNewAsync(character);

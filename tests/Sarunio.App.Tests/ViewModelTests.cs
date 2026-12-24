@@ -1368,13 +1368,13 @@ public sealed class ViewModelTests
         await new ChatHistoryStore(AppFolders.Data).ChangeMemoryAsync("bert", null, "{{user}} likes tea.");
         app.Characters.Wanted = "bert";
         await app.Characters.LoadAsync();
-        Assert.Equal(("Bert", "Bert.json"), (app.Characters.Selected!.Name, app.Characters.SuggestExport(isWhole: false)));
+        Assert.Equal(("Bert", "Bert.json"), (app.Characters.Selected!.Name, app.Characters.SuggestExport(CharacterFileKind.Card)));
         await new CharacterStore(AppFolders.Data).SavePortraitAsync("bert", PngEncoder.Encode(new byte[12], 2, 2));
         await app.Characters.LoadAsync();
-        Assert.Equal(("Bert.png", "Bert.zip"), (app.Characters.SuggestExport(isWhole: false), app.Characters.SuggestExport(isWhole: true)));
+        Assert.Equal(("Bert.png", "Bert.zip"), (app.Characters.SuggestExport(CharacterFileKind.Card), app.Characters.SuggestExport(CharacterFileKind.Whole)));
 
         var path = Path.Combine(AppFolders.Data, "Bert.png");
-        await app.Characters.ExportAsync(path, isWhole: false);
+        await app.Characters.ExportAsync(path, CharacterFileKind.Card);
         await app.Characters.ImportAsync([path]);
 
         Assert.Equal(("", "bert-2", "Bert"), (app.Characters.Error, app.Characters.Selected!.Character.Id, app.Characters.Selected.Name));
@@ -1398,7 +1398,7 @@ public sealed class ViewModelTests
         app.Characters.Wanted = "cleo";
         await app.Characters.LoadAsync();
         var path = Path.Combine(AppFolders.Data, "Cleo.zip");
-        await app.Characters.ExportAsync(path, isWhole: true);
+        await app.Characters.ExportAsync(path, CharacterFileKind.Whole);
         var broken = app.Files.Write("broken.zip", [.. "PK\u0003\u0004"u8, 1, 2, 3]);
 
         // One that is broken does not stop the other, and a chat model that is not here is not asked for.
@@ -1417,6 +1417,43 @@ public sealed class ViewModelTests
         await app.Characters.ImportAsync([path]);
         Assert.Equal(("", "cleo-3"), (app.Characters.Error, app.Characters.Selected!.Character.Id));
         Assert.StartsWith("Cleo's own voice came along", app.Characters.ImportNote);
+    });
+
+    [Fact]
+    public void WholeCharacterWithConversations_AsksFirst_AndGoesOnWhereItStopped() => TestApp.Run(async app =>
+    {
+        var history = new ChatHistoryStore(AppFolders.Data);
+        await history.AddMessageAsync((await history.OpenAsync("bert")).Id, 0, new ChatMessage(ChatRole.User, "The key is under the flowerpot."));
+        await history.ChangeMemoryAsync("bert", null, "{{user}} likes tea.");
+        app.Characters.Wanted = "bert";
+        await app.Characters.LoadAsync();
+        Assert.Equal("Bert with conversations.zip", app.Characters.SuggestExport(CharacterFileKind.WithConversations));
+
+        // Only this kind asks, and says what is in the file.
+        var questions = new List<string>();
+        app.Characters.Confirm = (title, question) =>
+        {
+            questions.Add($"{title}: {question}");
+            return Task.FromResult(false);
+        };
+        Assert.True(await app.Characters.AllowsExportAsync(CharacterFileKind.Card));
+        Assert.True(await app.Characters.AllowsExportAsync(CharacterFileKind.Whole));
+        Assert.Empty(questions);
+        Assert.False(await app.Characters.AllowsExportAsync(CharacterFileKind.WithConversations));
+        Assert.StartsWith("Export with conversations: The file will hold everything you and Bert said", Assert.Single(questions));
+
+        var (whole, withConversations) = (Path.Combine(AppFolders.Data, "Bert.zip"), Path.Combine(AppFolders.Data, "Bert with conversations.zip"));
+        await app.Characters.ExportAsync(whole, CharacterFileKind.Whole);
+        await app.Characters.ExportAsync(withConversations, CharacterFileKind.WithConversations);
+        await app.Characters.ImportAsync([whole]);
+        Assert.Equal(("", "bert-2", ""), (app.Characters.Error, app.Characters.Selected!.Character.Id, app.Characters.ImportNote));
+        Assert.Null(await history.FindAsync("bert-2"));
+
+        await app.Characters.ImportAsync([withConversations]);
+        Assert.Equal(("", "bert-3"), (app.Characters.Error, app.Characters.Selected!.Character.Id));
+        Assert.Equal("Bert came with a conversation. Press Talk to go on where you stopped.", app.Characters.ImportNote);
+        Assert.Equal("The key is under the flowerpot.", Assert.Single((await history.FindAsync("bert-3"))!.Messages).Text);
+        Assert.Equal(["{{user}} likes tea."], await history.LoadMemoryAsync("bert-3"));
     });
 
     [Fact]
@@ -2022,6 +2059,87 @@ public sealed class ViewModelTests
         app.Chat.IsOnScreen = true;
         await app.StartChatAsync();
         Assert.Equal("New character", app.Chat.CharacterName);
+    });
+
+    [Fact]
+    public void DeletingACharacter_SaysWhatIsGoneForGood_AndLeavesNothing() => TestApp.Run(async app =>
+    {
+        var history = new ChatHistoryStore(AppFolders.Data);
+        var questions = new List<string>();
+        var allows = false;
+        app.Characters.Confirm = (_, question) =>
+        {
+            questions.Add(question);
+            return Task.FromResult(allows);
+        };
+        app.Characters.Wanted = "bert";
+        await app.Characters.LoadAsync();
+        await app.Characters.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal("Delete Bert? What Bert remembers about you is deleted for good. The texts, pictures and voice go to the recycle bin.", questions[^1]);
+
+        await history.AddMessageAsync((await history.OpenAsync("bert")).Id, 0, new ChatMessage(ChatRole.User, "The key is under the flowerpot."));
+        await app.Characters.DeleteCommand.ExecuteAsync(null);
+        Assert.StartsWith("Delete Bert? Your conversation with Bert and what Bert remembers about you are deleted for good. To keep them, first export Bert with conversations.", questions[^1]);
+
+        await history.AddMessageAsync((await history.StartNewAsync("bert")).Id, 0, new ChatMessage(ChatRole.User, "Good evening."));
+        await history.ChangeMemoryAsync("bert", null, "{{user}} likes tea.");
+        await history.SaveSceneAsync(new Scene { Id = "scene:1", CharacterIds = ["anna", "bert"] });
+        await app.Characters.DeleteCommand.ExecuteAsync(null);
+        Assert.StartsWith("Delete Bert? All 2 conversations with Bert", questions[^1]);
+        Assert.EndsWith("What was said in scenes with others stays.", questions[^1]);
+
+        // Until now the user did not want it.
+        Assert.Equal(2, (await history.ListAsync("bert")).Count);
+        Assert.Equal(["anna", "bert"], new CharacterStore(AppFolders.Data).ListIds());
+
+        allows = true;
+        var bert = app.Characters.Selected!;
+        await app.Characters.DeleteCommand.ExecuteAsync(null);
+
+        // A change that was on its way, for example from a box that loses the keyboard, comes too late.
+        await app.Characters.ChangeMemoryAsync(bert, null, "{{user}} likes coffee.");
+        await app.Characters.PinMemoryAsync(bert, "{{user}} is a baker.", isPinned: true);
+        await app.Characters.ChangeRelationshipAsync(bert, new Relationship(2, ""));
+        Assert.Equal("", app.Characters.Error);
+        Assert.Equal(["anna"], new CharacterStore(AppFolders.Data).ListIds());
+        Assert.Null(await history.FindAsync("bert"));
+        Assert.Empty(await history.LoadMemoryAsync("bert"));
+        Assert.Empty(await history.LoadPinnedAsync("bert"));
+        Assert.True((await history.LoadRelationshipAsync("bert")).IsNone);
+    });
+
+    /// <summary>A picture takes minutes, and is kept once it is there. It must not bring the folder of a deleted character back.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeletedCharacter_GetsNoPictureThatWasStillBeingDrawn(bool isDone) => TestApp.Run(async app =>
+    {
+        app.Engine.Json = SceneJson;
+        await app.StartChatAsync();
+        await app.SayAsync("Hello");
+        app.Chat.ComposePictureCommand.Execute(null);
+        var drawing = app.Chat.DrawPictureCommand.ExecuteAsync(null);
+        await TestApp.Until(() => app.Engine.Count("load art") == 1);
+        app.Chat.IsOnScreen = false;
+        app.Characters.Wanted = "anna";
+        await app.Characters.LoadAsync();
+        if (isDone)
+        {
+            // It is ready in the moment in which the user deletes the character.
+            app.Characters.Confirm = (_, _) =>
+            {
+                app.Engine.Drawing.SetResult();
+                return Task.FromResult(true);
+            };
+        }
+
+        await app.Characters.DeleteCommand.ExecuteAsync(null);
+        app.Engine.Drawing.TrySetResult();
+        await drawing;
+
+        Assert.Equal(("", "", false), (app.Characters.Error, app.Chat.PictureProblem, app.Chat.IsDrawing));
+        Assert.False(Directory.Exists(new CharacterStore(AppFolders.Data).FolderOf("anna")));
+        Assert.Null(await new ChatHistoryStore(AppFolders.Data).FindAsync("anna"));
     });
 
     /// <summary>Choosing a character is enough for a change: its voices are listed, and one of them becomes its own.</summary>

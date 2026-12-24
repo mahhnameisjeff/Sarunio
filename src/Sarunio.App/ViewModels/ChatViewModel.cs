@@ -390,6 +390,9 @@ public sealed partial class ChatViewModel(ConversationService service, Func<Task
 
     private CancellationTokenSource? _drawing;
 
+    /// <summary>Whose picture is being drawn, and when nothing more is stored for it.</summary>
+    private (string CharacterId, TaskCompletionSource End)? _drawnNow;
+
     private bool CanComposePicture => IsReady && !IsDrawing && !IsScene;
 
     /// <summary>Opens the box for wishes about a picture of this moment.</summary>
@@ -444,6 +447,8 @@ public sealed partial class ChatViewModel(ConversationService service, Func<Task
         (IsComposingPicture, IsDrawing, DrawingProgress, PictureProblem, DrawingStatus) = (false, true, 0, "", "Getting ready to draw…");
         using var drawing = new CancellationTokenSource();
         _drawing = drawing;
+        var end = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _drawnNow = (conversation.Character.Id, end);
         DrawnScene? drawn = null;
         var hasPaused = false;
         try
@@ -473,7 +478,8 @@ public sealed partial class ChatViewModel(ConversationService service, Func<Task
         }
         finally
         {
-            (_drawing, IsDrawing, DrawingStatus) = (null, false, "");
+            (_drawing, _drawnNow, IsDrawing, DrawingStatus) = (null, null, false, "");
+            end.SetResult();
         }
 
         if (hasPaused && IsOnScreen)
@@ -1357,6 +1363,25 @@ public sealed partial class ChatViewModel(ConversationService service, Func<Task
             _owesAnswer |= _loop?.State == ConversationState.Thinking;
             await stop.CancelAsync();
             await _running;
+        }
+    }
+
+    /// <summary>
+    /// The character is about to be deleted. When this is done, the chat stores nothing more for it. A picture that is still
+    /// being drawn would otherwise bring its folder back.
+    /// </summary>
+    public async Task LeaveAsync(string characterId)
+    {
+        if (_drawnNow is { } drawn && drawn.CharacterId == characterId)
+        {
+            _drawing?.Cancel();
+            await drawn.End.Task;
+        }
+
+        if (IsOpenWith(characterId))
+        {
+            // Nobody is there to talk to any more. The next visit to the chat is with somebody else.
+            await PauseAsync();
         }
     }
 

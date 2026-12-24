@@ -21,8 +21,10 @@ public sealed record Relationship(int Level, string Feeling)
     /// <summary>Names of the levels, from <see cref="Lowest"/> up, as the user reads them.</summary>
     public static IReadOnlyList<string> LevelNames { get; } = ["Hostile", "Distrustful", "Cool", "Neutral", "Friendly", "Close", "Very close"];
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsNone => Level == 0 && Feeling.Length == 0;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string LevelName => LevelNames[Math.Clamp(Level, Lowest, Highest) - Lowest];
 
     /// <summary>A level outside the scale and a feeling with line breaks or too long are made right.</summary>

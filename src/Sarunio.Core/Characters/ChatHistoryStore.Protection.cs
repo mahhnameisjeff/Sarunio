@@ -204,9 +204,9 @@ public sealed partial class ChatHistoryStore
         static bool AreSame(object one, object other) => one is byte[] a && other is byte[] b ? a.AsSpan().SequenceEqual(b) : one.Equals(other);
     }
 
-    private static IEnumerable<object[]> Read(SqliteConnection connection, string sql)
+    private static IEnumerable<object[]> Read(SqliteConnection connection, string sql, params (string Name, object Value)[] values)
     {
-        using var command = Command(connection, sql);
+        using var command = Command(connection, sql, values);
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {

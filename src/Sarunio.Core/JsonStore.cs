@@ -19,6 +19,9 @@ internal static class JsonStore
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
+    /// <summary>For files from elsewhere: what must be there has to be, and may not be null.</summary>
+    private static readonly JsonSerializerOptions Strict = new(Options) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
+
     /// <returns>Null when the file does not exist yet.</returns>
     /// <exception cref="InvalidDataException">The file is not valid; it is left untouched.</exception>
     public static async Task<T?> LoadAsync<T>(string path, CancellationToken ct)
@@ -44,6 +47,20 @@ internal static class JsonStore
 
     /// <exception cref="JsonException">The text is not valid.</exception>
     public static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Options) ?? throw new JsonException("The text is empty.");
+
+    /// <summary>The same for a file from elsewhere. Only lists can still hold null.</summary>
+    /// <exception cref="JsonException">The text is not valid, or something is missing.</exception>
+    public static T DeserializeStrictly<T>(ReadOnlySpan<byte> json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, Strict) ?? throw new JsonException("The text is empty.");
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or FormatException)
+        {
+            throw new JsonException("The text is not valid.", e);
+        }
+    }
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
 

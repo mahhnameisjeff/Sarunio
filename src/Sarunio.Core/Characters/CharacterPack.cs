@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using Sarunio.Core.Llm;
 using Sarunio.Core.Privacy;
 using Sarunio.Core.Voice;
 
@@ -7,14 +10,19 @@ namespace Sarunio.Core.Characters;
 
 /// <summary>
 /// A whole character in one ZIP file, to take along to another PC: the card, every picture and the character's own voice,
-/// with the names they have in its folder. Like a card it never contains conversations, nor what the character remembers
-/// about the user. Packs come from strangers too, so nothing in them is trusted.
+/// with the names they have in its folder. Conversations and what the character remembers about the user are only in it when
+/// the user asks for that. Packs come from strangers too, so nothing in them is trusted.
 /// </summary>
 public static class CharacterPack
 {
     public const string FileType = ".zip";
 
     private const string CardName = "card.json";
+    private const string PastName = "history.json";
+
+    /// <summary>The conversations once more, for people. They are not read back.</summary>
+    private const string TextsFolder = "conversations";
+
     private const int MaxCardBytes = 16 << 20;
     private const int MaxFileBytes = 64 << 20;
 
@@ -32,8 +40,10 @@ public static class CharacterPack
     }
 
     /// <summary>Writes the pack in one step: when it fails or is cancelled, no half pack stays and an older one is still there.</summary>
+    /// <param name="past">From <see cref="ChatHistoryStore.LoadPastAsync"/>; null keeps to the character, for a pack that others may have.</param>
     /// <exception cref="LockedFilesException">The character's files are sealed, and the key is not there.</exception>
-    public static async Task WriteAsync(CharacterStore store, Character character, string path, CancellationToken ct = default)
+    /// <exception cref="IOException">It could not be written, or the past is larger than <see cref="ReadAsync"/> takes.</exception>
+    public static async Task WriteAsync(CharacterStore store, Character character, string path, CharacterPast? past = null, CancellationToken ct = default)
     {
         var temporary = PrivateFiles.TemporaryNameFor(path);
         try
@@ -45,6 +55,11 @@ public static class CharacterPack
                 foreach (var name in store.ListFiles(character.Id))
                 {
                     await AddAsync(zip, name, await PrivateFiles.ReadAsync(store.FindPlace(character.Id, name)!, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+                }
+
+                if (past is not null)
+                {
+                    await AddPastAsync(zip, character.Name, past, ct).ConfigureAwait(false);
                 }
             }
 
@@ -58,9 +73,9 @@ public static class CharacterPack
     }
 
     /// <summary>Makes a new character from a pack, beside any that has the same name. When it fails, nothing of it stays.</summary>
-    /// <param name="taken">See <see cref="CharacterStore.CreateId"/>.</param>
+    /// <param name="history">Gets the character's past, when that is in the pack.</param>
     /// <exception cref="InvalidDataException">The file is no pack, or damaged; the message is meant for the user.</exception>
-    public static async Task<Character> ReadAsync(string path, CharacterStore store, IReadOnlySet<string>? taken = null, CancellationToken ct = default)
+    public static async Task<Character> ReadAsync(string path, CharacterStore store, ChatHistoryStore history, CancellationToken ct = default)
     {
         string? folder = null;
         try
@@ -72,7 +87,8 @@ public static class CharacterPack
             // Pictures and sounds hardly get smaller in a ZIP file. One that unpacks to much more is made to fill the disk.
             var room = (3 * file.Length) + MaxFileBytes;
             var character = TavernCard.ReadWhole(await UnpackAsync(card, MaxCardBytes, ct).ConfigureAwait(false));
-            character = character with { Id = store.CreateId(character.Name, taken) };
+            var past = zip.GetEntry(PastName) is { } entryOfPast ? ReadPast(await UnpackAsync(entryOfPast, MaxFileBytes, ct).ConfigureAwait(false)) : null;
+            character = character with { Id = store.CreateId(character.Name, await history.ListCharactersAsync(ct).ConfigureAwait(false)) };
             folder = store.FolderOf(character.Id);
             foreach (var entry in zip.Entries)
             {
@@ -91,8 +107,15 @@ public static class CharacterPack
                 await PrivateFiles.WriteAsync(place, content, mayReplace: false, ct).ConfigureAwait(false);
             }
 
-            // Last, because a folder without it is no character yet.
+            // After the files, because a folder without it is no character yet.
             await store.SaveAsync(character, ct).ConfigureAwait(false);
+            if (past is not null)
+            {
+                // Last, because it is stored as a whole or not at all, and the folder can still go when it is not.
+                bool IsHere(SavedPicture picture) => store.FindPicture(character.Id, picture.FileName) is not null;
+                await history.AddPastAsync(character.Id, past with { Conversations = [.. past.Conversations.Select(c => c with { Pictures = [.. c.Pictures.Where(IsHere)] })] }, ct).ConfigureAwait(false);
+            }
+
             return character;
         }
         catch when (folder is not null)
@@ -111,6 +134,34 @@ public static class CharacterPack
             return zip;
         }
         catch (InvalidDataException e)
+        {
+            throw new InvalidDataException(Damaged, e);
+        }
+    }
+
+    private static async Task AddPastAsync(ZipArchive zip, string characterName, CharacterPast past, CancellationToken ct)
+    {
+        var content = Encoding.UTF8.GetBytes(JsonStore.Serialize(past));
+        if (content.Length > MaxFileBytes)
+        {
+            throw new IOException($"The conversations with {characterName} are too long for one file. Delete some of them, or use Export everything in Settings.");
+        }
+
+        await AddAsync(zip, PastName, content, ct).ConfigureAwait(false);
+        foreach (var (number, conversation) in past.Conversations.Index().Where(c => c.Item.Messages.Count > 0))
+        {
+            var text = ConversationText.Write(conversation.Messages.Select(m => (new ChatMessage(m.Role, m.Text), m.SaidAt)), characterName, past.UserName);
+            await AddAsync(zip, $"{TextsFolder}/{ConversationText.FileName(conversation.Messages[^1].SaidAt, number + 1)}", Encoding.UTF8.GetBytes(text), ct).ConfigureAwait(false);
+        }
+    }
+
+    private static CharacterPast ReadPast(byte[] content)
+    {
+        try
+        {
+            return CharacterPast.Read(content, DateTimeOffset.UtcNow);
+        }
+        catch (JsonException e)
         {
             throw new InvalidDataException(Damaged, e);
         }

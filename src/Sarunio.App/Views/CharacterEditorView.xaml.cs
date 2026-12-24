@@ -43,22 +43,24 @@ public partial class CharacterEditorView : Page
         }
     }
 
-    private async void OnExportWhole(object sender, RoutedEventArgs e) => await ExportAsync(isWhole: true);
+    private async void OnExportWhole(object sender, RoutedEventArgs e) => await ExportAsync(CharacterFileKind.Whole);
 
-    private async void OnExportCard(object sender, RoutedEventArgs e) => await ExportAsync(isWhole: false);
+    private async void OnExportWithConversations(object sender, RoutedEventArgs e) => await ExportAsync(CharacterFileKind.WithConversations);
 
-    private async Task ExportAsync(bool isWhole)
+    private async void OnExportCard(object sender, RoutedEventArgs e) => await ExportAsync(CharacterFileKind.Card);
+
+    private async Task ExportAsync(CharacterFileKind kind)
     {
-        if (_viewModel.SuggestExport(isWhole) is not { } file)
+        if (!await _viewModel.AllowsExportAsync(kind) || _viewModel.SuggestExport(kind) is not { } file)
         {
             return;
         }
 
         var type = System.IO.Path.GetExtension(file);
-        var dialog = new SaveFileDialog { Title = "Export character", FileName = file, DefaultExt = type, Filter = $"{(isWhole ? "Whole character" : "Character card")}|*{type}" };
+        var dialog = new SaveFileDialog { Title = "Export character", FileName = file, DefaultExt = type, Filter = $"{(kind == CharacterFileKind.Card ? "Character card" : "Whole character")}|*{type}" };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true)
         {
-            await _viewModel.ExportAsync(dialog.FileName, isWhole);
+            await _viewModel.ExportAsync(dialog.FileName, kind);
         }
     }
 

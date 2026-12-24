@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Text;
 using Sarunio.Core.Characters;
-using Sarunio.Core.Llm;
 
 namespace Sarunio.Core.Privacy;
 
@@ -55,16 +53,12 @@ public static class FileExport
             var name = Scene.IsScene(id) ? "?" : await FindNameAsync(characters, id, ct).ConfigureAwait(false) ?? id;
             foreach (var conversation in await history.ListAsync(id, ct).ConfigureAwait(false))
             {
-                var text = new StringBuilder();
-                foreach (var (message, saidAt) in await history.LoadMessagesAsync(conversation.Id, ct).ConfigureAwait(false))
-                {
-                    text.AppendLine(CultureInfo.InvariantCulture, $"{(message.Role == ChatRole.User ? userName : message.By?.Name ?? name)}, {saidAt.LocalDateTime:yyyy-MM-dd HH:mm}").AppendLine(message.Text).AppendLine();
-                }
+                var text = ConversationText.Write(await history.LoadMessagesAsync(conversation.Id, ct).ConfigureAwait(false), name, userName);
 
                 // By the id, because it is a file name already and names are not unique.
-                var path = Path.Combine(folder, id.Replace(':', ' '), string.Create(CultureInfo.InvariantCulture, $"{conversation.LastSaidAt.LocalDateTime:yyyy-MM-dd HHmm} ({conversation.Id}).txt"));
+                var path = Path.Combine(folder, id.Replace(':', ' '), ConversationText.FileName(conversation.LastSaidAt, conversation.Id));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                await File.WriteAllTextAsync(path, text.ToString(), ct).ConfigureAwait(false);
+                await File.WriteAllTextAsync(path, text, ct).ConfigureAwait(false);
             }
         }
     }

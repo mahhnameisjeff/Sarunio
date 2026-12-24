@@ -10,7 +10,7 @@ using Sarunio.Core.Voice;
 
 namespace Sarunio.Cli;
 
-/// <summary>The "characters" commands: list, generate, import and export.</summary>
+/// <summary>The "characters" commands: list, generate, import, export and delete.</summary>
 internal static class CharactersCommand
 {
     private static readonly Option<string> DataOption = Commands.CreateDataOption();
@@ -62,13 +62,13 @@ internal static class CharactersCommand
         import.SetSafeAction(async (result, ct) =>
         {
             Console.OutputEncoding = Encoding.UTF8;
-            var store = new CharacterStore(Folder(result));
+            var (store, history) = (new CharacterStore(Folder(result)), new ChatHistoryStore(Folder(result)));
             foreach (var file in result.GetValue(files)!)
             {
                 if (CharacterPack.IsPack(file))
                 {
-                    var whole = await CharacterPack.ReadAsync(file, store, await new ChatHistoryStore(Folder(result)).ListCharactersAsync(ct), ct);
-                    Console.WriteLine($"{whole.Id}: {whole.Name}, {store.ListPictures(whole.Id).Count} pictures");
+                    var whole = await CharacterPack.ReadAsync(file, store, history, ct);
+                    Console.WriteLine($"{whole.Id}: {whole.Name}, {store.ListPictures(whole.Id).Count} pictures, {(await history.ListAsync(whole.Id, ct)).Count} conversations");
                     continue;
                 }
 
@@ -85,16 +85,25 @@ internal static class CharactersCommand
 
         var id = new Argument<string>("id") { Description = "Id of the character; see: characters list" };
         var target = new Argument<string>("file") { Description = "Where to write it. A name that ends with .zip gets the whole character, with all pictures and its own voice. Otherwise it is a card: a PNG when the character has a picture, else JSON." };
-        var export = new Command("export", "Write a character to a file: the whole one, or a card that SillyTavern and KoboldCpp can read.") { id, target };
+        var withConversations = new Option<bool>("--with-conversations") { Description = "Also everything you said to each other and what the character remembers about you. Everyone who has the file can read it. Only for a whole character (.zip)." };
+        var export = new Command("export", "Write a character to a file: the whole one, or a card that SillyTavern and KoboldCpp can read.") { id, target, withConversations };
         export.SetSafeAction(async (result, ct) =>
         {
             var store = new CharacterStore(Folder(result));
             var character = await store.LoadAsync(result.GetValue(id)!, ct) ?? throw new IOException($"There is no character '{result.GetValue(id)}'. See: characters list");
             if (Path.GetFullPath(result.GetValue(target)!) is var pack && Path.GetExtension(pack).Equals(CharacterPack.FileType, StringComparison.OrdinalIgnoreCase))
             {
-                await CharacterPack.WriteAsync(store, character, pack, ct);
-                Console.WriteLine($"Wrote {pack}");
+                var past = result.GetValue(withConversations)
+                    ? await new ChatHistoryStore(Folder(result)).LoadPastAsync(character.Id, (await AppSettings.LoadAsync(Folder(result), ct)).UserName, ct)
+                    : null;
+                await CharacterPack.WriteAsync(store, character, pack, past, ct);
+                Console.WriteLine($"Wrote {pack}{(past is null ? "" : $" with {past.Conversations.Count(c => c.Messages.Count > 0)} conversations. Everyone who has the file can read them.")}");
                 return 0;
+            }
+
+            if (result.GetValue(withConversations))
+            {
+                throw new IOException("A card has no place for conversations. Give the file a name that ends with .zip.");
             }
 
             var portrait = store.FindPortrait(character.Id);
@@ -103,7 +112,29 @@ internal static class CharactersCommand
             Console.WriteLine($"Wrote {file}");
             return 0;
         });
-        return new Command("characters", "Manage the characters.") { DataOption, list, generate, import, export };
+
+        var delete = new Command("delete", "Delete a character, your conversations with it and what it remembers about you for good. Its files go to the recycle bin. Also for what is left of one whose files are gone.") { id };
+        delete.SetSafeAction(async (result, ct) =>
+        {
+            var (store, history) = (new CharacterStore(Folder(result)), new ChatHistoryStore(Folder(result)));
+            var files = store.ListIds();
+
+            // As it is stored: the database tells large and small letters apart, and Windows does not.
+            var character = files.Concat(await history.ListCharactersAsync(ct)).FirstOrDefault(c => c.Equals(result.GetValue(id), StringComparison.OrdinalIgnoreCase) && !Scene.IsScene(c))
+                ?? throw new IOException($"There is no character '{result.GetValue(id)}'. See: characters list");
+            var hasFiles = files.Contains(character);
+            var count = (await history.ListAsync(character, ct)).Count;
+            await history.DeleteCharacterAsync(character, () =>
+            {
+                if (hasFiles)
+                {
+                    store.Delete(character);
+                }
+            }, ct);
+            Console.WriteLine($"Deleted {character} with {count} conversations and everything it remembered.{(hasFiles ? " The files are in the recycle bin." : "")}");
+            return 0;
+        });
+        return new Command("characters", "Manage the characters.") { DataOption, list, generate, import, export, delete };
     }
 
     private static string Folder(ParseResult result) => Path.GetFullPath(result.GetValue(DataOption)!);
