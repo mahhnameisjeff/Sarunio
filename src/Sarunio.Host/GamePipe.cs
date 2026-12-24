@@ -19,8 +19,9 @@ internal static class GamePipe
         var user = identity.User!;
         var security = new PipeSecurity();
 
-        // The game looks at the owner to know that it talks to a program of the same user.
-        security.SetOwner(user);
+        // The game looks at the owner to know that it talks to a program of the same user. Whatever an administrator makes belongs to
+        // all administrators, and the game expects it like that.
+        security.SetOwner(identity.Owner!);
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
         return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, maxNumberOfServerInstances: 1, PipeTransmissionMode.Byte,

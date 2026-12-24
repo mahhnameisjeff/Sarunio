@@ -394,6 +394,9 @@ public sealed class GameSessionTests : IAsyncLifetime
 
         // S-1-5-2 is everybody who comes over the network.
         Assert.Equal([("Deny", "S-1-5-2"), ("Allow", user.User!.Value)], rules);
+
+        // For an administrator that is another one than the user, and a game would not connect to a pipe of the user then.
+        Assert.Equal(user.Owner, pipe.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier)));
         Assert.ThrowsAny<Exception>(() => GamePipe.Create(name).Dispose());
     }
 

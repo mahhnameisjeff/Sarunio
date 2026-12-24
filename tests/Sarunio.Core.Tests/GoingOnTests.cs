@@ -161,12 +161,15 @@ public sealed class GoingOnTests : IAsyncLifetime
     {
         Start(goesOnAfter: null, isQuick: true);
         var told = Follow();
+        var asked = 0;
+        _loop.ActionChosen += _ => asked = _engines.Prompts.Count;
         (_memory.Actions, _engines.Json) = ([Well, new("come", "come here")], """{"wants":"well","does":"come here"}""");
         _loop.Say("Go to the well.");
         await UntilQuietWith(2);
 
-        // While it still thinks, and only once.
+        // Before it answers, and only once.
         Assert.Equal(["Thinking", "well"], told.Take(2));
+        Assert.Equal(_engines.Prompts.Count - 1, asked);
         Assert.DoesNotContain("come", told);
         Assert.EndsWith(PromptBuilder.DoesIt(Mira, "Peter", "go to the well"), _engines.Prompts[^1][^1].Text);
 
@@ -176,7 +179,9 @@ public sealed class GoingOnTests : IAsyncLifetime
         _loop.Say("How are you?");
         await UntilQuietWith(4);
         Assert.Single(told, "come");
-        Assert.True(told.IndexOf("come") > 1);
+
+        // After the answer is written. Whether the voice has begun by then depends on the PC.
+        Assert.Equal(_engines.Prompts.Count, asked);
         Assert.EndsWith(PromptBuilder.MayDo(Mira, "Peter"), _engines.Prompts[^1][^1].Text);
     }
 
