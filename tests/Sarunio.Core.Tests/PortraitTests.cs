@@ -53,19 +53,20 @@ public sealed class PortraitTests
         Assert.Equal("cpu", StableDiffusionEngine.CreateParameters(Options(true, true) with { UseGpuMemory = false })["params_backend"]);
     }
 
-    /// <summary>Its numbers get too large for some graphics cards, which then draw noise.</summary>
+    /// <summary>Their numbers get too large for some graphics cards, which then draw noise or nothing.</summary>
     [Fact]
-    public void MageFlow_IsDrawnWithSmallerNumbers()
+    public void MageFlowAndLens_AreDrawnWithSmallerNumbers()
     {
         using var files = new TestModelFiles();
         var file = files.Write("part.bin", []);
+        var words = files.Write("tokenizer.json", [(byte)'{', .. new byte[300_000]]);
         Dictionary<string, object> For(string model, ImageModelFamily family) => StableDiffusionEngine.CreateParameters(new(model, new(family, false, false),
-            new ModelSettings { EngineSettings = new[] { "vae", "llm" }.ToDictionary(n => n, _ => JsonSerializer.SerializeToElement(file)) }, UseGpuMemory: true));
+            new ModelSettings { EngineSettings = new[] { "vae", "llm", "tokenizer" }.ToDictionary(n => n, n => JsonSerializer.SerializeToElement(n == "tokenizer" ? words : file)) }, UseGpuMemory: true));
 
-        Assert.All(new[] { "mage_flow_int8.safetensors", "mage_flow_turbo.safetensors" }, name =>
+        Assert.All(new[] { ("mage_flow_int8", ImageModelFamily.MageFlow), ("mage_flow_turbo", ImageModelFamily.MageFlow), ("lens_bf16", ImageModelFamily.Lens), ("lens_turbo_bf16", ImageModelFamily.Lens) }, model =>
         {
-            var mage = For(name, ImageModelFamily.MageFlow);
-            Assert.Equal(("diffusion=flash", 0.0078125), (mage["attn_type"], mage["attn_scale"]));
+            var parameters = For(model.Item1 + ".safetensors", model.Item2);
+            Assert.Equal(("diffusion=flash", 0.0078125), (parameters["attn_type"], parameters["attn_scale"]));
         });
         Assert.DoesNotContain("attn_type", For("z_image.gguf", ImageModelFamily.ZImage).Keys);
     }

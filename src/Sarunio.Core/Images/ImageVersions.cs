@@ -67,7 +67,7 @@ public static partial class ImageVersions
 {
     private const string Setting = "version";
 
-    private const double MageFlowScale = 1.0 / 128;
+    private const double SmallerNumbers = 1.0 / 128;
 
     /// <summary>For a model that is not known. The engine may still know it.</summary>
     private static readonly ImageVersion Unknown = new(ImageModelFamily.Other, "", "diffusion model", 1024, 20, 1);
@@ -149,7 +149,9 @@ public static partial class ImageVersions
         new(ImageModelFamily.Ideogram4, "ideogram-4", "Ideogram 4", 1024, 20, 7),
         new(ImageModelFamily.Nucleus, "nucleus-image", "Nucleus-Image", 768, 24, 4.5),
         new(ImageModelFamily.MossImage, "moss-image", "MOSS-Image", 1024, 20, 3) { FlowShift = 5 },
-        .. WithFewSteps(new(ImageModelFamily.Lens, "lens", "Lens", 1024, 20, 5), 4),
+
+        // Without the scale it draws only a coloured surface on an RX 6700 XT (stable-diffusion.cpp, issue 1572).
+        .. WithFewSteps(new(ImageModelFamily.Lens, "lens", "Lens", 1024, 20, 5) { AttentionScale = SmallerNumbers }, 4),
         .. WithFewSteps(new(ImageModelFamily.LladaImage, "llada-image", "LLaDA-Image", 1024, 20, 5) { Edits = true }, 4),
         new(ImageModelFamily.MingImage, "ming-image", "Ming-Image", 1024, 12, 1),
 
@@ -164,8 +166,8 @@ public static partial class ImageVersions
         new(ImageModelFamily.Fibo2, "fibo-2", "Fibo 2.0", 1024, 20, 5) { Edits = true },
 
         // Without the scale it draws only noise on an RX 6700 XT.
-        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow-edit", "Mage-Flow Edit", 1024, 20, 5) { Edits = true, Names = Edit(), AttentionScale = MageFlowScale }, 4),
-        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow", "Mage-Flow", 1024, 20, 5) { AttentionScale = MageFlowScale }, 4),
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow-edit", "Mage-Flow Edit", 1024, 20, 5) { Edits = true, Names = Edit(), AttentionScale = SmallerNumbers }, 4),
+        .. WithFewSteps(new(ImageModelFamily.MageFlow, "mage-flow", "Mage-Flow", 1024, 20, 5) { AttentionScale = SmallerNumbers }, 4),
 
         // The version for few steps was made without this (docs/models/sefi_image.md there).
         .. WithFewSteps(new(ImageModelFamily.SefiImage, "sefi-image", "SeFi-Image", 1024, 20, 4) { SamplerArguments = "sefi_alpha=0.3" }, 4),
