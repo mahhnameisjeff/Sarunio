@@ -20,7 +20,8 @@ namespace Sarunio.Host.Tests;
 /// <summary>A real pipe and a real conversation, with engines that do what a test wants.</summary>
 public sealed class GameSessionTests : IAsyncLifetime
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+    /// <summary>Only for what never happens. On a slow PC with other tests beside it, the first test alone takes longer than 10 seconds.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(1);
 
     private readonly TestModelFiles _files = new();
     private readonly FakeEngine _engine = new();
