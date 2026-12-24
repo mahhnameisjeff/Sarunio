@@ -46,6 +46,12 @@ public partial class App : Application
 
     private SingleInstance? _instance;
 
+    /// <summary>
+    /// Only for the tests of the screens. WPF calls <see cref="OnStartup"/> by itself as soon as the thread runs, but they need
+    /// the screens without a start. And nobody is there to click a message away, so they hear of an unexpected error here.
+    /// </summary>
+    internal Action<Exception>? TestProblem { get; init; }
+
     public App()
     {
         DispatcherUnhandledException += (_, e) =>
@@ -53,6 +59,12 @@ public partial class App : Application
             // The app stays open: most of the time only one action failed, and closing would lose more.
             e.Handled = true;
             CrashLog.Write(AppFolders.Data, "Unhandled on the UI thread", e.Exception);
+            if (TestProblem is { } tell)
+            {
+                tell(e.Exception);
+                return;
+            }
+
             _ = TellAsync("Something went wrong", AppServices.Describe(e.Exception));
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(AppFolders.Data, "Unhandled, the app ends", (Exception)e.ExceptionObject);
@@ -67,6 +79,11 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (TestProblem is not null)
+        {
+            return;
+        }
+
         _instance = new SingleInstance();
         if (!_instance.IsFirst)
         {

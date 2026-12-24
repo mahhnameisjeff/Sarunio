@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -162,6 +163,22 @@ public sealed class ScreenTests(ScreenTests.Screens screens) : IClassFixture<Scr
         Assert.Equal((true, true, false), (App.Terms.HasRead, box.IsEnabled, box.IsChecked));
     });
 
+    /// <summary>The message about it would wait for a click, and the test with it.</summary>
+    [Fact]
+    public void UnexpectedError_FailsTheTest_InsteadOfWaitingForAClick()
+    {
+        var problem = Assert.Throws<InvalidOperationException>(() => screens.Run(() =>
+        {
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(() => throw new NotSupportedException("Nobody expected this."));
+            Wait();
+        }));
+
+        Assert.Equal("Nobody expected this.", Assert.IsType<NotSupportedException>(problem.InnerException).Message);
+
+        // It is told once, and the next test starts without it.
+        screens.Run(Wait);
+    }
+
     private static T Open<T>()
         where T : Page, new()
     {
@@ -190,6 +207,7 @@ public sealed class ScreenTests(ScreenTests.Screens screens) : IClassFixture<Scr
 
         private readonly TestModelFiles _files = new();
         private readonly TaskCompletionSource<Dispatcher> _dispatcher = new();
+        private readonly ConcurrentQueue<Exception> _problems = new();
         private readonly Thread _thread;
         private int _changes;
 
@@ -198,23 +216,63 @@ public sealed class ScreenTests(ScreenTests.Screens screens) : IClassFixture<Scr
             AppFolders.UseRoot(_files.Folder);
             _thread = new Thread(() =>
             {
-                new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }.InitializeComponent();
-                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-
-                // Before there is any page: the bindings of a page would hear of a change first, and never let it get here.
-                foreach (var shown in new INotifyPropertyChanged[] { App.Chat, App.Characters, App.Models, App.Settings, App.FirstRun, App.PastConversations, App.Debug })
+                try
                 {
-                    shown.PropertyChanged += OnChanged;
+                    new App { ShutdownMode = ShutdownMode.OnExplicitShutdown, TestProblem = _problems.Enqueue }.InitializeComponent();
+                    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+
+                    // Before there is any page: the bindings of a page would hear of a change first, and never let it get here.
+                    foreach (var shown in new INotifyPropertyChanged[] { App.Chat, App.Characters, App.Models, App.Settings, App.FirstRun, App.PastConversations, App.Debug })
+                    {
+                        shown.PropertyChanged += OnChanged;
+                    }
+                }
+                catch (Exception problem)
+                {
+                    // Every test tells it. Uncaught it would end the whole test run.
+                    _dispatcher.SetException(problem);
+                    return;
                 }
 
                 _dispatcher.SetResult(Dispatcher.CurrentDispatcher);
                 Dispatcher.Run();
-            });
+            })
+            {
+                // A screen that is stuck must not keep the test program open.
+                IsBackground = true,
+            };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
         }
 
-        public void Run(Action test) => _dispatcher.Task.Result.Invoke(test, DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(60));
+        /// <summary>Runs a test on the thread of the screens. It also fails with an error that came up beside it.</summary>
+        public void Run(Action test)
+        {
+            var running = _dispatcher.Task.GetAwaiter().GetResult().InvokeAsync(test).Task;
+            var hasEnded = Task.WaitAny([running], TimeSpan.FromSeconds(60)) == 0;
+            var problems = new List<Exception>();
+            while (_problems.TryDequeue(out var problem))
+            {
+                problems.Add(problem);
+            }
+
+            if (problems.Count > 0)
+            {
+                if (running.Exception?.InnerException is { } failure)
+                {
+                    problems.Add(failure);
+                }
+
+                throw new InvalidOperationException("Something went wrong on the thread of the screens.", problems.Count == 1 ? problems[0] : new AggregateException(problems));
+            }
+
+            if (!hasEnded)
+            {
+                throw new TimeoutException("The screens did not answer within a minute.");
+            }
+
+            running.GetAwaiter().GetResult();
+        }
 
         /// <summary>How often the view models of the screens change meanwhile.</summary>
         public int Count(Action action)
@@ -236,7 +294,11 @@ public sealed class ScreenTests(ScreenTests.Screens screens) : IClassFixture<Scr
 
         public void Dispose()
         {
-            _dispatcher.Task.Result.InvokeShutdown();
+            if (_dispatcher.Task.IsCompletedSuccessfully)
+            {
+                _dispatcher.Task.Result.BeginInvokeShutdown(DispatcherPriority.Send);
+            }
+
             _thread.Join(TimeSpan.FromSeconds(10));
             _files.Dispose();
         }
