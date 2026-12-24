@@ -46,6 +46,19 @@ Remove-Item "$app\sarunio-drawing" -Recurse
 dotnet publish "$root\src\Sarunio.Drawing" -c Release -r win-x64 --self-contained true -o "$app\sarunio-drawing" -p:PublishAot=true -p:DebugType=none --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'The program sarunio-drawing could not be built.' }
 
+# What games talk to: the same engines without a window, next to the app, so that both have the same files and the same data.
+# Only what the app does not have is added. .NET alone has a small stand-in for WindowsBase.dll, and with that no window opens.
+$games = Join-Path $artifacts 'games'
+if (Test-Path $games) { Remove-Item $games -Recurse -Force }
+dotnet publish "$root\src\Sarunio.Host" -c Release -r win-x64 --self-contained true -o $games -p:SatelliteResourceLanguages=en -p:DebugType=none --nologo -v quiet
+if ($LASTEXITCODE -ne 0) { throw 'The program for games could not be built.' }
+foreach ($file in Get-ChildItem $games -File) {
+    $same = "$app\$($file.Name)"
+    if (-not (Test-Path $same)) { Copy-Item $file.FullName $same }
+    elseif ($file.Name -ne 'WindowsBase.dll' -and (Get-FileHash $same).Hash -ne (Get-FileHash $file.FullName).Hash) { throw "The app and the program for games need a different $($file.Name)." }
+}
+Remove-Item $games -Recurse -Force
+
 # Import libraries are only for building programs.
 Get-ChildItem $app -Recurse -Include *.lib, *.pdb | Remove-Item
 $runtime | Copy-Item -Destination $app
@@ -72,7 +85,7 @@ $files = @{}
 Get-ChildItem $app -Recurse -File | ForEach-Object { $files["$($_.Name)/$($_.Length)"] = $true }
 $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { "$env:USERPROFILE\.nuget\packages" }
 if (Get-ChildItem $app -Recurse -Filter MisakiSharp.dll) { throw 'MisakiSharp has work under the GPL in it. It belongs into kokoro-pronunciation only.' }
-$packages = @((Get-Content "$root\src\Sarunio.App\obj\project.assets.json" -Raw | ConvertFrom-Json).libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' }) +
+$packages = @('Sarunio.App', 'Sarunio.Host' | ForEach-Object { (Get-Content "$root\src\$_\obj\project.assets.json" -Raw | ConvertFrom-Json).libraries.PSObject.Properties } | Where-Object { $_.Value.type -eq 'package' } | Sort-Object Name -Unique) +
     @((Get-Content "$app\Sarunio.deps.json" -Raw | ConvertFrom-Json).libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'runtimepack' })
 $list = foreach ($package in $packages) {
     $id, $number = ($package.Name -replace '^runtimepack\.').Split('/')
@@ -106,7 +119,7 @@ Copy-Item "$root\src\KokoroPronunciation\LICENSE.txt", "$root\src\KokoroPronunci
 Copy-Item "$licenses\Microsoft.NETCore.App.Runtime.win-x64-*" $program
 Copy-Item "$root\src\KokoroPronunciation\*" $source -Include *.cs, *.csproj, *.txt
 Copy-Item "$root\Directory.Build.props", "$root\Directory.Packages.props" $source
-$number = (Get-Content "$root\src\KokoroPronunciation\obj\project.assets.json" -Raw | ConvertFrom-Json).libraries.PSObject.Properties.Name -match '^MisakiSharp/' -replace '.*/'
+$number = @((Get-Content "$root\src\KokoroPronunciation\obj\project.assets.json" -Raw | ConvertFrom-Json).libraries.PSObject.Properties.Name) -match '^MisakiSharp/' -replace '.*/'
 $misaki = ([xml](Get-Content "$cache\misakisharp\$number\misakisharp.nuspec" -Raw)).package.metadata.repository
 if (-not $misaki.commit) { throw 'MisakiSharp does not say where its source is.' }
 @"
@@ -165,6 +178,8 @@ Sarunio: talk with characters that run on your own PC.
 
 After step 3 nothing uses the internet. You can move or copy the whole folder at any time.
 
+Games that talk with your characters start Sarunio.Host.exe by themselves. Close Sarunio before you play one.
+
 To update to a new version: close Sarunio and unpack the new zip into a new folder, not over this one. Move the folders "data"
 and "models" from here into the new folder. If you have added optional parts, also move those folders from "tools" here that the
 new "tools" does not have. When everything is there, delete this folder. New versions are at
@@ -199,6 +214,7 @@ Sarunio: talk with characters that run on your own PC.
 3. Hold the round button or the Space bar and talk, or type.
 
 After step 2 nothing uses the internet.
+Games that talk with your characters start Sarunio.Host.exe by themselves. Close Sarunio before you play one.
 Your characters, conversations, settings and models are in %LocalAppData%\Sarunio, apart from the program. If something
 goes wrong, the file data\crash.log there says what happened.
 With "Protect my files" on, only Sarunio opens your characters, pictures and conversations there. It is in the settings of

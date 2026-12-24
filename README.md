@@ -8,7 +8,7 @@ service and no telemetry. The internet is used only for downloads that you start
 
 **[Download Sarunio for Windows](https://github.com/mahhnameisjeff/Sarunio/releases/latest)**, and see [how to install it](#install).
 
-**Status:** version 0.7.1, an early version. So far it has been tried on one PC with an AMD Radeon graphics card with 12 GB.
+**Status:** version 0.8.0, an early version. So far it has been tried on one PC with an AMD Radeon graphics card with 12 GB.
 
 ![A conversation with Emma, one of the example characters: she is told to be mysterious, a music box starts to play by itself, she reacts, and the app draws the moment](docs/chat.png)
 
@@ -22,6 +22,7 @@ In short:
 - Pictures of your characters and of what is happening, with the same face every time
 - Steer the story while you talk: say what happens, or tell a character how to play
 - Scenes with two to four characters
+- Games can let you talk with your characters too: walk around in a [garden with two gnomes](https://github.com/mahhnameisjeff/GnomeGarden)
 - Setup picks the models that suit your PC. Those who know models choose from more than 40, or use their own files
 - Everything stays on your PC, sealed if you like
 
@@ -90,6 +91,8 @@ The rest of this list says more about each.
   allows only non-commercial use. FLUX.1 Kontext and Qwen-Image-Edit keep the person too. Other models can only start from the
   portrait, which repeats it, so they do that for close-ups and draw every other scene from the words. Turn it off in Settings
   or for one picture.
+- **Pictures follow the story:** new clothes, a haircut, glasses or muddy shoes: what changes about a character in the conversation
+  is there in the next picture of the moment.
 - **Pictures in the story:** tick a box, and the character knows that you took a picture. What is in it the character learns
   only when you show it.
 - **Characters send pictures:** ask for a photo or a drawing, by voice or in writing. The character sends one if it wants
@@ -112,6 +115,13 @@ The rest of this list says more about each.
   conversation, or delete it for good.
 
 ![The character editor](docs/characters.png)
+
+**Games**
+
+- **Your characters in a game:** a game on your PC can let you talk with a character from Sarunio, with its voice, its memory and
+  your models. It does in the game what you ask it for, knows what is around it, and is heard from where it stands.
+- **One to try:** [Gnome Garden](https://github.com/mahhnameisjeff/GnomeGarden), a small 3D garden with two gnomes. It is also the
+  example for making a game of your own; see [For games](#for-games).
 
 **Models**
 
@@ -298,6 +308,35 @@ answer; it stays in memory unless you save it.
 
 Only use model files from sources you trust: they are read by complex programs, and a manipulated one could do harm.
 
+## For games
+
+This part is new and may still change. Next to the app is a program without a window, `Sarunio.Host.exe`. It listens, thinks and
+speaks, and the game shows the character. [Gnome Garden](https://github.com/mahhnameisjeff/GnomeGarden) shows all of it in a
+small game with its source.
+
+The game starts the program with a name of its own for the connection, for example `Sarunio.Host.exe --once --pipe my-game`, and
+connects to the named pipe `my-game`. Each line in it is one message in JSON. This is a conversation with the character in the
+folder `data/characters/emma`:
+
+```json
+{"type":"start","character":"emma","version":1,"isShort":true}
+{"type":"abilities","actions":[{"id":"pond","text":"go to the pond"}]}
+{"type":"surroundings","text":"You stand at the well. {{user}} is next to you."}
+{"type":"say","text":"Go to the pond, please."}
+```
+
+Sarunio then says what it loads, what the character says and does, and how loud each sentence is over time, so that a mouth can
+move to it. [Messages.cs](src/Sarunio.Bridge/Messages.cs) explains every message. A game made with .NET, such as one for Godot, can
+use the project `src/Sarunio.Bridge` as it is; it needs no packages.
+
+- **Where the program is:** in `%LocalAppData%\Programs\Sarunio` after the installer, unless another folder was chosen, or in the
+  folder of the unpacked zip.
+- **One at a time:** the app has to be closed while a game talks with a character, because only one of them can use the graphics card.
+- **Kept like any other conversation:** what is said in a game is in the app afterwards, and the character remembers it.
+- **Only on this PC:** the connection is no network port, and only programs of the same Windows user can use it.
+
+To try it without a game, with the source: `dotnet run -c Release --project src/Sarunio.Cli -- connect emma`.
+
 ## How the code is organised
 
 | Project | Job |
@@ -308,6 +347,8 @@ Only use model files from sources you trust: they are read by complex programs, 
 | `src/Sarunio.Drawing` | A small program of its own that draws, so that the app goes on when the engine for pictures stops |
 | `src/Sarunio.Onnx` | What the engines for ONNX models share |
 | `src/Sarunio.App` | The Windows app (WPF) |
+| `src/Sarunio.Host` | Conversations without a window, for games |
+| `src/Sarunio.Bridge` | The messages between a game and Sarunio, for games made with .NET |
 | `src/Sarunio.Cli` | A command line tool to try any part |
 | `tests` | The tests |
 | `docs` | The pictures in this file |
