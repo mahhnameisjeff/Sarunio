@@ -152,6 +152,44 @@ public class ImageCompanionTests
         }
     }
 
+    /// <summary>The engine cannot load some forms that ComfyUI has, and draws rubbish with others. Neither says why.</summary>
+    [Theory]
+    [InlineData("nvfp4", "U8", "weight_scale", "F8_E4M3", "weight_scale_2", "F32")]
+    [InlineData("mxfp8", "F8_E4M3", "weight_scale", "U8")]
+    [InlineData(null, "I8", "weight_scale", "F32", "comfy_quant", "U8")]
+    [InlineData(null, "U8", "weight_scale", "F32", "weight_codebook", "F32", "comfy_quant", "U8")]
+    [InlineData(null, "F8_E4M3", "scale_weight", "F32")]
+    public async Task CompressedForm_HasToBeOneThatTheEngineReads(string? form, string weight, params string[] others)
+    {
+        using var files = new TestModelFiles();
+        string Write(string name, string layer, params string[] more)
+        {
+            var tensors = new Dictionary<string, object> { [layer + ".weight"] = Tensor(weight) };
+            for (var i = 0; i < others.Length; i += 2)
+            {
+                tensors[$"{layer}.{others[i]}"] = Tensor(others[i + 1]);
+            }
+
+            foreach (var plain in more)
+            {
+                tensors[plain] = Tensor("BF16");
+            }
+
+            return files.WriteSafetensors(name, JsonSerializer.Serialize(tensors), 16);
+        }
+
+        static object Tensor(string type) => new { dtype = type, shape = new[] { 4, 4 }, data_offsets = new[] { 0, 16 } };
+
+        var model = await ModelFileInspector.InspectAsync(Write("image.safetensors", "transformer_blocks.0.img_mod.1", "txt_in.weight"), TestContext.Current.CancellationToken);
+        Assert.Equal(ImageModelFamily.QwenImage, model.Image?.Family);
+        Assert.Equal(form is not null, model.Problem?.Contains($"compressed as “{form}”", StringComparison.Ordinal) == true);
+
+        var shape = Shape(ImageModelFamily.Lens);
+        var settings = Choose(new(), shape, ("llm", Write("words.safetensors", "layers.0.mlp")), ("vae", AnyFile), ("tokenizer", WriteTokenizer(files)));
+        var problem = ImageCompanions.FindProblem(shape, settings);
+        Assert.Equal(form is null ? null : $"“words.safetensors” is compressed as “{form}”, which the image engine cannot read. Take the file in another form, such as GGUF, int8 or bf16, and choose it on the Models screen.", problem);
+    }
+
     [Fact]
     public void Tokenizer_IsNotTheSmallFileBesideIt()
     {

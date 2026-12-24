@@ -384,6 +384,7 @@ internal static class ModelsCommand
         { Level: FitLevel.Green } => "fits entirely on the GPU",
         { ExpertLayersInRam: > 0 } when fit.GpuLayers == fit.TotalLayers => $"on the GPU, except the experts of {fit.ExpertLayersInRam} of {fit.TotalLayers - 1} layers, which stay in RAM (somewhat slower)",
         { GpuLayers: > 0 } => $"{fit.GpuLayers} of {fit.TotalLayers} layers on the GPU, the rest on the processor (slower)",
+        _ when load.File.Image is not null => "draws on the GPU, with the model in RAM (slower)",
         _ => "runs on the processor (slower)",
     };
 

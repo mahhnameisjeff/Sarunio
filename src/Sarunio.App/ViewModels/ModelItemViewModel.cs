@@ -196,7 +196,7 @@ public sealed partial class ModelItemViewModel : ObservableObject
     /// <summary>Without the others all of it would go on the GPU.</summary>
     public bool FitsAlone { get; set; }
 
-    public string FitText => Fit is null ? "" : Describe(Fit, UsesGpu);
+    public string FitText => Fit is null ? "" : Describe(Fit, UsesGpu, IsImage);
 
     public double FitShare => Fit is null ? 0 : ShareOf(Fit.GpuBytes > 0 || UsesGpu ? Fit.GpuBytes : 0, UsableGpuBytes);
 
@@ -449,13 +449,15 @@ public sealed partial class ModelItemViewModel : ObservableObject
     /// <summary>The bar is never quite empty for something that needs memory, and never longer than full.</summary>
     public static double ShareOf(long bytes, long usable) => bytes <= 0 ? 0 : usable <= 0 ? 1 : Math.Clamp((double)bytes / usable, 0.02, 1);
 
-    public static string Describe(FitEstimate fit, bool usesGpu) => fit switch
+    /// <param name="draws">Image models always draw on the graphics card. What does not fit there waits in RAM.</param>
+    public static string Describe(FitEstimate fit, bool usesGpu, bool draws = false) => fit switch
     {
         { Level: FitLevel.Red, IsWorthTrying: true } => "More than your GPU has free. It is tried anyway, because you set the layers",
         { Level: FitLevel.Red } => "Too big for this PC",
         { Level: FitLevel.Green } => usesGpu ? "Fits on your GPU" : "Runs on the processor",
         { ExpertLayersInRam: > 0 } when fit.GpuLayers == fit.TotalLayers => "Partly in RAM, somewhat slower",
         { GpuLayers: > 0 } => "Partly on the processor, slower",
+        _ when draws => "Partly in RAM, slower",
         _ => "On the processor, slower",
     };
 

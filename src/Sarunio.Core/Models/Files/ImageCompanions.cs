@@ -230,7 +230,21 @@ public static class ImageCompanions
     /// <summary>
     /// The image engine does not check whether the files fit: it stops at the first picture.
     /// </summary>
-    private static string? FindWrongFile(ImageModelShape shape, ModelSettings settings) => FindWrongEncoder(shape, settings) ?? FindWrongTokenizer(shape, settings) ?? FindBlindConnector(shape, settings);
+    private static string? FindWrongFile(ImageModelShape shape, ModelSettings settings) =>
+        ListFor(shape, settings).Select(c => PathOf(c, settings)).OfType<string>().Select(FindUnreadable).FirstOrDefault(p => p is not null) ?? FindWrongEncoder(shape, settings) ?? FindWrongTokenizer(shape, settings) ?? FindBlindConnector(shape, settings);
+
+    private static string? FindUnreadable(string path)
+    {
+        try
+        {
+            return path.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase) && SafetensorsReader.Read(path, CancellationToken.None).UnreadableForm is { } form
+                ? $"“{Path.GetFileName(path)}” is compressed as “{form}”, which the image engine cannot read. Take the file in another form, such as GGUF, int8 or bf16, and choose it on the Models screen." : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return null;
+        }
+    }
 
     private static string? FindWrongEncoder(ImageModelShape shape, ModelSettings settings)
     {

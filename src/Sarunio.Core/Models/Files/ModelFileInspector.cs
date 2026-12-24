@@ -180,7 +180,8 @@ public static partial class ModelFileInspector
                 Image = image with { Title = header.Title },
 
                 // Its version that takes pictures apart has the names of Z-Image.
-                Problem = image.Family == ImageModelFamily.ZImage && header.Config?.Contains("ming_image", StringComparison.Ordinal) == true ? ImageModelReader.OnlyLayers
+                Problem = header.UnreadableForm is { } form ? $"This model is compressed as “{form}”, which the image engine cannot read. Take it in another form, such as GGUF, int8 or bf16."
+                    : image.Family == ImageModelFamily.ZImage && header.Config?.Contains("ming_image", StringComparison.Ordinal) == true ? ImageModelReader.OnlyLayers
                     : ImageModelReader.FindProblem(image.Family, header.Names, header.WidthOf),
             }
             : info with { Problem = ImageModelReader.FindProblem(ImageModelFamily.Other, header.Names, header.WidthOf) };

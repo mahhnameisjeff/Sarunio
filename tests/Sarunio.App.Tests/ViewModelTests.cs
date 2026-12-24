@@ -26,6 +26,16 @@ namespace Sarunio.App.Tests;
 /// </summary>
 public sealed class ViewModelTests
 {
+    /// <summary>Image models draw on the graphics card in any case; what does not fit there waits in RAM.</summary>
+    [Theory]
+    [InlineData(FitLevel.Green, true, true, "Fits on your GPU")]
+    [InlineData(FitLevel.Yellow, true, true, "Partly in RAM, slower")]
+    [InlineData(FitLevel.Red, true, true, "Too big for this PC")]
+    [InlineData(FitLevel.Yellow, true, false, "On the processor, slower")]
+    [InlineData(FitLevel.Green, false, false, "Runs on the processor")]
+    public void ModelCard_SaysWhereAModelRuns(FitLevel level, bool usesGpu, bool draws, string expected) =>
+        Assert.Equal(expected, ModelItemViewModel.Describe(new FitEstimate(level, 0, 1), usesGpu, draws));
+
     [Fact]
     public void Reading_ComesFromTheSettings_AndMessagesKnowWhenTheyWereSaid() => TestApp.Run(async app =>
     {

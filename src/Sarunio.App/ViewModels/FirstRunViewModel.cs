@@ -522,7 +522,7 @@ public sealed partial class FirstRunViewModel(AppServices services, Func<ModelDo
                     try
                     {
                         var file = await ModelFileInspector.InspectAsync(entry.Source.Path!);
-                        fit = $" ({ModelItemViewModel.Describe(FitEstimator.Estimate(new ModelLoad(file, entry.Settings, backend.UsesGpu), budget), backend.UsesGpu)})";
+                        fit = $" ({ModelItemViewModel.Describe(FitEstimator.Estimate(new ModelLoad(file, entry.Settings, backend.UsesGpu), budget), backend.UsesGpu, entry.Role == ModelRole.Image)})";
                     }
                     catch (Exception e) when (AppServices.CanShow(e))
                     {

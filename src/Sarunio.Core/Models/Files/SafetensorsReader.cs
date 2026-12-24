@@ -12,8 +12,10 @@ namespace Sarunio.Core.Models.Files;
 /// <param name="Title">What the file calls itself; null when it does not say.</param>
 /// <param name="Words">What wakes an add-on up; null when it does not say.</param>
 /// <param name="Config">What ComfyUI has to know about the model, as JSON; null for most.</param>
+/// <param name="UnreadableForm">What the form is called that its numbers are compressed in, when the image engine cannot read that; null for most.</param>
 internal sealed record SafetensorsHeader(
-    long SizeBytes, IReadOnlyCollection<string> Names, IReadOnlyDictionary<string, long> InputWidths, string? Type, string? Title, string? Words, string? Config)
+    long SizeBytes, IReadOnlyCollection<string> Names, IReadOnlyDictionary<string, long> InputWidths, string? Type, string? Title, string? Words, string? Config,
+    string? UnreadableForm = null)
 {
     /// <summary>How many numbers a tensor takes in; null when that is not known.</summary>
     public long? WidthOf(string name) => InputWidths.TryGetValue(name, out var width) ? width : null;
@@ -50,6 +52,7 @@ internal static partial class SafetensorsReader
         var size = first.SizeBytes;
         var names = new HashSet<string>(first.Names, StringComparer.Ordinal);
         var widths = new Dictionary<string, long>(first.InputWidths);
+        var form = first.UnreadableForm;
         foreach (var part in ListOtherParts(path))
         {
             ct.ThrowIfCancellationRequested();
@@ -60,6 +63,7 @@ internal static partial class SafetensorsReader
 
             var other = ReadOne(part);
             size += other.SizeBytes;
+            form ??= other.UnreadableForm;
             names.UnionWith(other.Names);
             foreach (var (name, width) in other.InputWidths)
             {
@@ -67,7 +71,7 @@ internal static partial class SafetensorsReader
             }
         }
 
-        return first with { SizeBytes = size, Names = names, InputWidths = widths };
+        return first with { SizeBytes = size, Names = names, InputWidths = widths, UnreadableForm = form };
     }
 
     /// <summary>The list of all parts, which lies beside the first part of a model that is split. Null for any other file.</summary>
@@ -113,6 +117,7 @@ internal static partial class SafetensorsReader
         string? title = null;
         string? words = null;
         string? config = null;
+        string? form = null;
         long dataEnd = 0;
         try
         {
@@ -138,6 +143,7 @@ internal static partial class SafetensorsReader
                 dataEnd = Math.Max(dataEnd, place[1].GetInt64());
                 var type = tensor.Value.GetProperty("dtype").GetString() ?? "";
                 bytes[type] = bytes.GetValueOrDefault(type) + place[1].GetInt64() - place[0].GetInt64();
+                form ??= FindUnreadableForm(tensor.Name, type);
             }
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException)
@@ -145,9 +151,18 @@ internal static partial class SafetensorsReader
             throw new InvalidDataException("The safetensors header is damaged. Download the file again.", e);
         }
 
-        return dataEnd <= size - 8 - json.Length ? new SafetensorsHeader(size, names, inputWidths, bytes.Count > 0 ? bytes.MaxBy(b => b.Value).Key : null, title, words, config)
+        return dataEnd <= size - 8 - json.Length ? new SafetensorsHeader(size, names, inputWidths, bytes.Count > 0 ? bytes.MaxBy(b => b.Value).Key : null, title, words, config, form)
             : throw new InvalidDataException("The file is shorter than its contents list. The download is probably incomplete.");
     }
+
+    /// <summary>
+    /// ComfyUI compresses models in several forms. Of these two the engine leaves out the scales, without a word (its
+    /// safetensors_io.cpp). It knows the others: int8, and those with four bits that are called "convrot" and "w4a8".
+    /// </summary>
+    private static string? FindUnreadableForm(string tensor, string type) =>
+        tensor.EndsWith(".weight_scale_2", StringComparison.Ordinal) ? "nvfp4"
+        : type == "U8" && tensor.EndsWith(".weight_scale", StringComparison.Ordinal) ? "mxfp8"
+        : null;
 
     [GeneratedRegex(@"^(?<base>.+)-00001-of-(?<count>\d{5})\.safetensors$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FirstPart();
