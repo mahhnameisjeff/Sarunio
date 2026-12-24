@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+
+# IDE
+.vs/
+.idea/
+*.user
+
+# Internal notes stay on this PC
+/PLAN.md
+/HANDOVER.md
+/REVIEW.md
+/CLAUDE.md
+/.claude/
+
+# User data, models and bundled tools are never committed (repo root only: src/**/Models is code)
+/data/
+/models/
+/tools/

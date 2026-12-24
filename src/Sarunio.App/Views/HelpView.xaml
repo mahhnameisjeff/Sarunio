@@ -1,0 +1,345 @@
+<Page x:Class="Sarunio.App.Views.HelpView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:services="clr-namespace:Sarunio.App.Services"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      ScrollViewer.CanContentScroll="False">
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <Style TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Section" BasedOn="{StaticResource SarunioSection}" TargetType="TextBlock" />
+        <Style x:Key="Line" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="Head" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Row" BasedOn="{StaticResource SarunioRow}" TargetType="Border" />
+        <Style BasedOn="{StaticResource {x:Type Expander}}" TargetType="Expander">
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </Page.Resources>
+    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="1000" Margin="32,16,32,32">
+            <ui:TextBlock FontTypography="Title" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Help" />
+
+            <TextBlock Style="{StaticResource Section}" Text="First steps" />
+            <Border Style="{StaticResource Row}">
+                <DockPanel>
+                    <ui:Button Width="136" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenSettings" Content="Open Settings" DockPanel.Dock="Right" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Head}" Text="1. Say who you are" />
+                        <TextBlock Text="Enter your name, and test your microphone and speakers." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <DockPanel>
+                    <ui:Button Width="136" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenCharacters" Content="Open Characters" DockPanel.Dock="Right" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Head}" Text="2. Choose or create a character" />
+                        <TextBlock Text="Press Generate, describe someone in as many words as you like, and Sarunio writes the rest. Press Listen to try voices." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <DockPanel>
+                    <ui:Button Width="136" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenChat" Content="Open Chat" DockPanel.Dock="Right" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Head}" Text="3. Talk" />
+                        <TextBlock Text="Click the round button to wake the character. Then hold it, or the Space bar, while you speak, and let go when you are done. You can also type." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="How things work" />
+            <Expander Header="Talking">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="When Sarunio opens, you see who you talked to last and what was said, and no model is loaded yet. The character wakes up when you click the round button, press Space or send a message. Your message is sent as soon as they are awake. Until then you can look at the others in the list above the conversation." />
+                    <TextBlock Style="{StaticResource Line}" Text="Interrupt the character at any time: start to speak, or press Esc." />
+                    <TextBlock Style="{StaticResource Line}" Text="With Hands-free you just talk. The character answers after a short pause; how long that is, you choose in Settings. When a sentence sounds unfinished, it waits a little longer." />
+                    <TextBlock Style="{StaticResource Line}" Text="Misheard? The curved arrow beside the text box takes back what you said last, so you can correct it. To change an earlier message, point at it and press the pencil, or press Up in the empty text box for the last one. What came after it is removed, and the character answers your new words. Messages already in the character's notes cannot be changed." />
+                    <TextBlock Style="{StaticResource Line}" Text="Talking while you play: in Settings, choose a key under Talking from other apps. Hold it, or tap it once to start and again to send, while a game or any other app is in front. Any key works, also a Stream Deck button, a macro pad or a mouse side button." />
+                    <TextBlock Style="{StaticResource Line}" Text="Text too small, or the conversation too long to see? Under Reading in Settings you choose the text size and line spacing, a compact view with more messages on the screen, and the time under each message." />
+                    <TextBlock Style="{StaticResource Line}" Text="The small window button beside the clock puts the character in a small window that stays in front of other apps. Games only show it in windowed or borderless mode, not in exclusive full screen." />
+                    <TextBlock Style="{StaticResource Line}" Text="The chat stays loaded while you look at another screen, such as this one: a reply is spoken to its end, and you go on at once when you come back. “Live” at the bottom of the window tells you so. The character does not hear you there." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Conversations and memory">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Start over begins a new conversation. The clock button beside it lists the old ones, to go on with or to delete." />
+                    <TextBlock Style="{StaticResource Line}" Text="Go somewhere else together, for example up to the rooftop, and the character is there from then on, also in the pictures of the moment. If it mixes up the place, say once more where you are. This works best in English." />
+                    <TextBlock Style="{StaticResource Line}" Text="When a new conversation starts, the character learns facts about you from the earlier ones. You can read, correct and delete them on the Characters screen, or turn this off for a character." />
+                    <TextBlock Style="{StaticResource Line}" Text="Point at a message and press the pin, or right-click it and choose “Remember this”. The character then never forgets it. You can put it into other words first, for example “Alex is allergic to nuts.” On the Characters screen, under Memory, you see everything a character remembers, and the notes of the conversation you are in. Correct, pin or delete whatever you like." />
+                    <TextBlock Style="{StaticResource Line}" Text="About you, in Settings, is what every character knows about you from the start. It is optional, and under Memory you can turn it off for a single character." />
+                    <TextBlock Style="{StaticResource Line}" Text="With Remembering by meaning, an optional part in Settings, a character also recalls details of earlier conversations when you talk about the same thing again, in whatever words: ask about &quot;my kitten&quot;, and it remembers the cat you once called Pepper. Background with keywords comes up the same way. Forgetting you, in the character's settings or in Settings, also makes it forget this." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Talking with several characters">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="The button with the people, beside the name in the chat, makes a scene: choose two to four characters, and say what is happening if you like. You find the scene in the list of characters afterwards, and the pencil changes or deletes it." />
+                    <TextBlock Style="{StaticResource Line}" Text="Call someone by name, and only they answer. Otherwise they take turns, and whoever has been quiet for a while says something too. “Let them talk” makes them go on among themselves while you listen." />
+                    <TextBlock Style="{StaticResource Line}" Text="Everyone who says something in the scene remembers it, also when you talk alone. What you told only one of them, the others do not know." />
+                    <TextBlock Style="{StaticResource Line}" Text="Each speaks with a voice of their own, all of the same kind: the one most of them have. Pictures and directions (the button with the megaphone) work only with one character." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="When you say nothing">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Press “Go on”, left of the box for typing, or Ctrl+G, and the character continues without you: it tells more, brings up something else or asks you a question. In a scene the button is called “Let them talk”." />
+                    <TextBlock Style="{StaticResource Line}" Text="It can also happen by itself. In Settings, under Sound, choose after how long at “When I say nothing”. The character goes on three times in a row at most and then waits for you, in case you have left." />
+                    <TextBlock Style="{StaticResource Line}" Text="Nobody speaks up while you type, while you change a message or make a picture, or while you look at another screen. Esc makes the character wait until you say something again. An old conversation that you open stays quiet too." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Telling what happens">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Something can happen without anybody saying it: you spill your drink, a dog barks outside, the lights go out. Press the button with the flash, left of the box for typing, and write it, or press it and say it. It works for one message, and Ctrl+E does the same." />
+                    <TextBlock Style="{StaticResource Line}" Text="You can also begin with the word &quot;Narration&quot;, by voice or in writing:" />
+                    <TextBlock Style="{StaticResource Line}" Text="Narration: I spill my drink.&#x0a;Narration: the lights go out in the whole street." />
+                    <TextBlock Style="{StaticResource Line}" Text="It stands in italics between the messages. The character reacts to it with words, with an action in italics, or with both, also when its own Narration is off. It is part of the conversation, so the character remembers it." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Directing a character while you talk">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Tell the character how to play, like a director talks to an actor. Press the button with the megaphone, left of the box for typing, and write it, or press it and say it. It works for one message, and Ctrl+D does the same. You can also begin with the word &quot;Direction&quot;, by voice or in writing:" />
+                    <TextBlock Style="{StaticResource Line}" Text="Direction: be more suspicious of me.&#x0a;Direction: stop talking about money.&#x0a;Direction: call me captain." />
+                    <TextBlock Style="{StaticResource Line}" Text="“Out of character”, or OOC for short, does the same. It is shown in a frame, because nobody in the story hears it. To tell something that happens in the story, use the button with the flash." />
+                    <TextBlock Style="{StaticResource Line}" Text="The character follows it at once, as long as this conversation goes on. Above the box for typing you see what holds now. The cross removes it, and Start over begins without it." />
+                    <TextBlock Style="{StaticResource Line}" Text="“Keep for good” makes it a rule for every conversation. The pencil beside the name opens the character, and there you find these rules under What you changed while talking, and can remove them." />
+                    <TextBlock Style="{StaticResource Line}" Text="It changes how the character behaves. It does not change the voice. A character that is not clever enough gets no cleverer by it, because that depends on the graphics card." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Characters and voices">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Generate has a field for everything that has to be just so: open More details for the name, the looks, how they talk, who you are to them and what they know. What you write there is kept word for word. Not what you had in mind? Press Generate again: your words are still there, and you get another character beside the first." />
+                    <TextBlock Style="{StaticResource Line}" Text="Every change is saved at once. The more clearly you describe who they are and how they talk, the better they play their part." />
+                    <TextBlock Style="{StaticResource Line}" Text="With Narration, a character also describes what they do and what happens around them: in every answer, or only now and then. You choose that in the character's settings, and for new characters in Settings, under Conversation. You read that in italics. Who reads it aloud, you choose in the same two places: nobody, the voice the character speaks with, or another one. The book button beside the name in the chat turns it on and off. You can write your own actions between asterisks, for example *sits down*." />
+                    <TextBlock Style="{StaticResource Line}" Text="Click a portrait, in the chat or on the Characters screen, to see all pictures of the character large. The small ones at the bottom go straight to a picture, and any of them can become the portrait." />
+                    <TextBlock Style="{StaticResource Line}" Text="Export saves a character in one of two ways. A whole character is for Sarunio on another PC: one file with all pictures, also those from the chat, a voice made for them, and the rules you kept while talking. A character card has the texts and the portrait, to share it, also with SillyTavern or KoboldCpp. Import takes both. Your conversations and what the character remembers about you are never in these files, but everyone who has a file can open it." />
+                    <TextBlock Style="{StaticResource Line}" Text="A voice sounds flat? Try a higher speed, or a voice with moods." />
+                    <TextBlock Style="{StaticResource Line}" Text="More voices, also with moods or for other languages, are on the Models screen, under More voices. More speech recognition is there too, under More models. Some voice models have no voices of their own but copy one: with them you choose between nine voices that come with Sarunio, or a voice you made for a character." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="A voice says a name wrong? Under Saying words right in the character's Voice settings, write the word and how it sounds, for example Saoirse = Seer-sha, and press Listen. Words for every character go in Settings, under Sound. Stutters and stretched words such as W-when or Sooo are said as the word itself; the chat still shows them as written." />
+                    <TextBlock Style="{StaticResource Line}" Text="Voices with moods speak each answer in its own mood: happy, annoyed, whispering. The character chooses it, and you never see it. Way of speaking, in the character's settings, adds a lasting manner such as slow and gravelly. A character can also get a voice of its own: choose the voice model that makes voices from a description, write one and press Create voice. They need about 3 GB of graphics memory and do not speak Latvian. When something does not work well together, the chat says so above the conversation." />
+                    <TextBlock Style="{StaticResource Line}" Text="Voices with moods are an optional part. You can add them in Settings." Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Models">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Sarunio uses three kinds of model: one hears you, one thinks, one speaks. A fourth can draw portraits, and what is happening in the chat. A fifth, small one helps characters remember by meaning; it runs on the processor and leaves the graphics card to the others." />
+                    <TextBlock Style="{StaticResource Line}" Text="The bar on the Models screen shows whether a model fits your graphics card. Green is fast. Yellow also uses the processor and is slower. Red will not load. For a chat model it counts what the speech recognition and voice in use leave free, because they run at the same time." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="A larger chat model usually talks better, but needs more memory." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Choose another chat model or voice while you talk with a character, and the conversation goes on with it at once, with everything that was said." />
+                    <TextBlock Style="{StaticResource Line}" Text="Setup chooses the models for you, and the Models screen shows what each of them does. To choose them yourself, turn on “I choose models myself” in Settings." Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Pictures in the chat keep the face of the character's portrait. Keep the face, in Settings and in the box for each picture, turns it off." />
+                    <TextBlock Style="{StaticResource Line}" Text="How well that works depends on the image model. FLUX.2 and FLUX.3 klein, FLUX.1 Kontext and Qwen-Image-Edit keep the whole person; others can do it only in close-ups, and draw everything else from the description." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Ask a character for a photo or a drawing, in the chat or by voice, and it sends you one if it wants to. It never does so unasked. Turn it off with “Characters may send pictures” in Settings." />
+                    <TextBlock Style="{StaticResource Line}" Text="The smallest chat models cannot send pictures." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="On a PC with little memory they may not manage to send one." Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="The button with the brush draws what is happening now. Choose “Something else” there for any other picture, such as an old photo of the character: two or three plain words are enough. The character knows nothing of it until you press “Show it to the character”, and then sees that it is not of now." />
+                    <TextBlock Style="{StaticResource Line}" Text="Tick “The character knows that you took a picture” to make a picture part of the story. The character learns what is in it only when you press “Show it to the character” under the picture. Until then it may ask to see it." />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Keyboard">
+                <StackPanel Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Space (hold)" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Talk, or press the button you have chosen with Tab. A character who rests wakes up first" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Esc" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Stop the character speaking, or keep a message you are changing as it was" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Up, in the empty text box" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Change what you said last" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+H" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Hands-free on or off" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+E" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Make your next message something that happens" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+D" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Make your next message a direction for the character" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+G" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="The character goes on without you" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+R" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Start over" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+N" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="New character" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Ctrl+1 to Ctrl+4" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="Chat, Characters, Models, Settings" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="F1" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="This help" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Left, Right" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="The picture before, the picture after, while one is shown large" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="216" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Head}" Text="Mouse back, forward" />
+                        <TextBlock Grid.Column="1" Margin="0,0,0,4" Text="The screen before, the screen after" />
+                    </Grid>
+                </StackPanel>
+            </Expander>
+
+            <TextBlock Style="{StaticResource Section}" Text="When something does not work" />
+            <Expander Header="The character does not hear me, or hears wrong words">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="In Settings, under Sound, press Test beside the microphone. Be quiet for a moment, then say a sentence. It tells you whether the microphone is good enough, what was understood, and what helps." />
+                    <TextBlock Style="{StaticResource Line}" Text="What counts is how far your voice is above the noise, not how loud it is. Move closer to the microphone and turn off fans; turning it up makes the noise louder too. When only noise or a piece of a word arrives, speech recognition likes to make up a &quot;Thank you&quot;. The chat leaves that out, and tells you when words keep getting lost." />
+                    <TextBlock Style="{StaticResource Line}" Text="Check in Settings that the language you speak is right." />
+                    <TextBlock Style="{StaticResource Line}" Text="If the microphone is silent, look in the Windows settings under Privacy and security, Microphone, whether desktop apps may use it." />
+                    <ui:Button Margin="0,8,0,0" Click="OnOpenSettings" Content="Open Settings" Icon="{ui:SymbolIcon Settings24}" />
+                </StackPanel>
+            </Expander>
+            <Expander Header="Answers take long">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Choose a smaller chat model, or close other programs that use the graphics card, such as games." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Close other programs that use the graphics card, such as games. Check this PC, below, looks whether something quicker suits it." Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Settings can show response times and model names on the chat screen." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Expander>
+            <Expander Header="The character says strange things">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Line}" Text="Try another chat model, or make the description clearer. The debug log in Settings shows exactly what the model got and what it answered, and what was recalled from earlier conversations and why." Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Take back what you said with the curved arrow and say it in other words, or make the description of the character clearer." Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Expander>
+            <Border Style="{StaticResource Row}">
+                <DockPanel>
+                    <ui:Button Width="136" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenSetup" Content="Check this PC" DockPanel.Dock="Right" />
+                    <TextBlock VerticalAlignment="Center" Text="Something else? Let Sarunio check Windows, the graphics card, the microphone and the disk. When someone helps you, give them the report about this PC, which is under About in Settings." TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Privacy and safety" />
+            <Border Style="{StaticResource Row}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Nothing you say leaves this PC." /><Run Text=" There is no account and no tracking. The internet is only used for downloads that you start." /></TextBlock>
+                    <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="The microphone" /><Run Text=" is on while the chat is loaded, so your first word is not cut off. On other screens Sarunio ignores what it hears. Sound is never saved. What you say becomes text only while you hold the button, or with Hands-free on." /></TextBlock>
+                    <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Protect my files" /><Run Text=" in Settings lets only Sarunio open your characters, pictures and conversations. It keeps out other people and programs that look into the folder or the disk, but not a harmful program that runs under your own Windows account. You can also delete your conversations there, and what the characters remember." /></TextBlock>
+                    <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Only use model files from sources you trust." /><Run Text=" A model file is read by complex programs, and a manipulated one could do harm. What Sarunio offers to download is checked before it is used." /></TextBlock>
+                    <TextBlock><Run FontWeight="SemiBold" Text="Characters make things up." /><Run Text=" They play a role and can be wrong. Do not rely on them for health, legal or money questions." /></TextBlock>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="About" />
+            <Border Style="{StaticResource Row}">
+                <StackPanel>
+                    <TextBlock x:Name="About" Style="{StaticResource Head}" />
+                    <TextBlock Style="{StaticResource Line}" Text="Talk with characters that run on your own PC. The name comes from the Latvian word saruna, conversation." />
+                    <TextBlock Style="{StaticResource Line}" Text="Free to use, change and share, also at work. Selling it is not allowed (MIT licence with the Commons Clause)." />
+                    <TextBlock Text="Made with llama.cpp, Whisper.net, Kokoro voices, MisakiSharp, Piper voices, audio.cpp with Qwen3-TTS and VoxCPM2, Silero VAD, Smart Turn, ONNX Runtime, stable-diffusion.cpp, SQLite3 Multiple Ciphers, WPF UI, NAudio and espeak-ng. Models and parts by others keep their own licences." />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <DockPanel>
+                    <ui:Button Width="136" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenModels" Content="Open Models" DockPanel.Dock="Right" />
+                    <TextBlock VerticalAlignment="Center" Text="Which models are in use is on the Models screen." />
+                </DockPanel>
+            </Border>
+            <Expander x:Name="Terms" Header="Terms of use">
+                <StackPanel>
+                    <ScrollViewer x:Name="TermsText"
+                                  Height="280"
+                                  AutomationProperties.Name="Terms of use"
+                                  Focusable="True"
+                                  PreviewMouseWheel="OnTermsWheel"
+                                  ScrollChanged="OnTermsScrolled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource Line}" Text="Sarunio works with usual chat models, and characters only hint at love and desire. These terms are for people who want to change that. Everything else in Sarunio works without them." />
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="What changes." /><Run Text=" You can use uncensored chat models, and characters can talk openly about sex when you want them to. You can turn this off again here at any time." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Only for adults." /><Run Text=" You are 18 or older, or older still where the law of your country asks for it. Keep children away from Sarunio while this is on: it does not ask who sits in front of it." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Never with anyone under 18." /><Run Text=" Nothing sexual with anyone under 18 is possible, whatever you accept here. Sarunio leaves out such messages and answers, also with characters from elsewhere. When it is not clear that everybody is 18 or older, characters go on as if you had not accepted. No such check finds everything. Do not try to get around it." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="No explicit pictures." /><Run Text=" Sarunio does not draw them, whatever you accept here." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Uncensored models refuse almost nothing." /><Run Text=" What they say can be hurtful, wrong or dangerous. A program makes it up, and nobody checks it. Do not act on it, above all not where health, safety, law or money are concerned." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Respect real people." /><Run Text=" Do not use characters to imitate, harass or deceive anyone." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="You are responsible" /><Run Text=" for what you ask for, keep and pass on, and for keeping to the law where you live. The licence of each model holds too." /></TextBlock>
+                            <TextBlock Style="{StaticResource Line}"><Run FontWeight="SemiBold" Text="Only in some languages." /><Run Text=" It works where Sarunio can keep these limits: " /><Run x:Name="TermsLanguages" /><Run Text=". In others, nothing changes." /></TextBlock>
+                            <TextBlock Text="Sarunio comes as it is, without any warranty, as far as the law allows that." />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <CheckBox Margin="-11,16,0,0" IsChecked="{Binding IsAccepted}" IsEnabled="{Binding CanChange}">
+                        <TextBlock Text="I am 18 or older, and I have read and understood these terms. Allow uncensored models and characters." />
+                    </CheckBox>
+                    <TextBlock Margin="0,8,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Read the terms to the end first."
+                               Visibility="{Binding HasToRead, Converter={StaticResource VisibleWhen}}" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding Error}" Visibility="{Binding HasError, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

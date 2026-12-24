@@ -1,0 +1,140 @@
+<ui:FluentWindow x:Class="Sarunio.App.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:controls="clr-namespace:Sarunio.App.Controls"
+                 xmlns:services="clr-namespace:Sarunio.App.Services"
+                 xmlns:views="clr-namespace:Sarunio.App.Views"
+                 Title="Sarunio"
+                 Icon="/Assets/sarunio.ico"
+                 Width="1120"
+                 Height="760"
+                 MinWidth="640"
+                 MinHeight="480"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+    </ui:FluentWindow.Resources>
+    <Grid x:Name="Screen">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="32" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Title="Sarunio" />
+
+        <controls:ScreenNavigation x:Name="Navigation"
+                                   Grid.Row="1"
+                                   IsBackButtonVisible="Collapsed"
+                                   IsPaneToggleVisible="False"
+                                   PaneDisplayMode="LeftFluent"
+                                   Transition="None">
+            <controls:ScreenNavigation.MenuItems>
+                <controls:NavigationItem Content="Chat"
+                                       Icon="{ui:SymbolIcon Chat24}"
+                                       TargetPageType="{x:Type views:ChatView}"
+                                       ToolTip="Ctrl+1" />
+                <controls:NavigationItem Content="Characters"
+                                       Icon="{ui:SymbolIcon Person24}"
+                                       TargetPageType="{x:Type views:CharacterEditorView}"
+                                       ToolTip="Ctrl+2" />
+            </controls:ScreenNavigation.MenuItems>
+            <controls:ScreenNavigation.FooterMenuItems>
+                <controls:NavigationItem Content="Help"
+                                       Icon="{ui:SymbolIcon QuestionCircle24}"
+                                       TargetPageType="{x:Type views:HelpView}"
+                                       ToolTip="F1" />
+                <controls:NavigationItem Content="Models"
+                                       Icon="{ui:SymbolIcon Cube24}"
+                                       TargetPageType="{x:Type views:ModelLibraryView}"
+                                       ToolTip="Ctrl+3" />
+                <controls:NavigationItem Content="Settings"
+                                       Icon="{ui:SymbolIcon Settings24}"
+                                       TargetPageType="{x:Type views:SettingsView}"
+                                       ToolTip="Ctrl+4" />
+            </controls:ScreenNavigation.FooterMenuItems>
+        </controls:ScreenNavigation>
+
+        <DockPanel x:Name="StatusBar"
+                   Grid.Row="2"
+                   Margin="16,0"
+                   LastChildFill="False">
+            <!-- What comes first keeps its room in a narrow window; the names of the models are cut off first. -->
+            <StackPanel Margin="16,0,0,0" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding Setup.ShowsGpu, Converter={StaticResource VisibleWhen}}">
+                <controls:FitBar Width="96"
+                                 VerticalAlignment="Center"
+                                 Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}"
+                                 Level="{Binding GpuLevel}"
+                                 Share="{Binding GpuShare}" />
+                <TextBlock Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding GpuMemory}"
+                           Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}"
+                           ToolTip="{Binding GpuName}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0" Orientation="Horizontal" Visibility="{Binding Setup.IsDownloading, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding Setup.Progress, StringFormat='Setting up, {0:P0}'}" />
+                <ui:Button Padding="8,2" FontSize="12" Click="OnShowDownload" Content="Show" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0" Orientation="Horizontal" Visibility="{Binding Setup.IsReadyToTalk, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="Your models are ready." />
+                <ui:Button Padding="8,2" FontSize="12" Click="OnTalkNow" Content="Talk" />
+            </StackPanel>
+            <DockPanel Margin="0,0,16,0"
+                       ToolTip="The conversation stays loaded, so it goes on at once when you come back. The microphone stays on, but what it hears on other screens is ignored."
+                       Visibility="{Binding Chat.IsLiveElsewhere, Converter={StaticResource VisibleWhen}}">
+                <Border Margin="0,0,8,0"
+                        Padding="8,2"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource SarunioAccentTintStrongBrush}"
+                        BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource SarunioSurfaceCornerRadius}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8"
+                                 Height="8"
+                                 Margin="0,0,6,0"
+                                 VerticalAlignment="Center"
+                                 Fill="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                   Text="Live" />
+                    </StackPanel>
+                </Border>
+                <ui:Button Padding="8,2"
+                           Click="OnBackToChat"
+                           Content="Back to chat"
+                           DockPanel.Dock="Right"
+                           FontSize="12" />
+                <TextBlock Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding Chat.LiveText}"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBlock VerticalAlignment="Center"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Chat.Details}"
+                       TextTrimming="CharacterEllipsis"
+                       Visibility="{Binding Chat.ShowsDetails, Converter={StaticResource VisibleWhen}}" />
+        </DockPanel>
+    </Grid>
+</ui:FluentWindow>

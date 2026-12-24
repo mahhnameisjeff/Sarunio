@@ -1,0 +1,33 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- Latest stable versions on nuget.org, checked 2026-12-22. -->
+
+  <ItemGroup Label="In use">
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="KokoroSharp" Version="0.8.5" />
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageVersion Include="MisakiSharp" Version="2.2.0" />
+    <PackageVersion Include="NAudio.Wasapi" Version="3.4.0" />
+    <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
+    <PackageVersion Include="Whisper.net" Version="1.9.6" />
+    <PackageVersion Include="Whisper.net.Runtime" Version="1.9.6" />
+    <PackageVersion Include="Whisper.net.Runtime.Vulkan" Version="1.9.6" />
+    <PackageVersion Include="WPF-UI" Version="4.3.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
+  </ItemGroup>
+
+  <!-- Pinned now, referenced by the phase that first needs them: several carry large native files. -->
+  <ItemGroup Label="Later phases">
+    <PackageVersion Include="Whisper.net.Runtime.Cuda.Windows" Version="1.9.6" />
+  </ItemGroup>
+
+</Project>

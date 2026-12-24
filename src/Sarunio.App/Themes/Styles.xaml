@@ -1,0 +1,199 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <!-- Shapes and text shared by every screen. Colours are in Palette.*.xaml and always used with DynamicResource. -->
+
+    <!-- Softer than the 4 px WPF UI starts with: buttons, text boxes, combo boxes, cards and expanders all read this. -->
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+
+    <!-- With 8 px, a box this small is a circle, and that means "one of several". -->
+    <Style BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
+        <Style.Resources>
+            <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+        </Style.Resources>
+    </Style>
+
+    <!-- Rows and cards. -->
+    <CornerRadius x:Key="SarunioSurfaceCornerRadius">8</CornerRadius>
+
+    <!-- A message: round, with one small corner on the side of who said it. -->
+    <CornerRadius x:Key="SarunioBubbleCharacterCornerRadius">16,16,16,4</CornerRadius>
+    <CornerRadius x:Key="SarunioBubbleUserCornerRadius">16,16,4,16</CornerRadius>
+
+    <!-- The name of a group of settings, in the accent colour; 32 px above and 8 px below. -->
+    <Style x:Key="SarunioSection" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,32,0,8" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- A card that holds fields. -->
+    <Style x:Key="SarunioCard" TargetType="Border">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Background" Value="{DynamicResource SarunioSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SarunioBubbleStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource SarunioSurfaceCornerRadius}" />
+    </Style>
+
+    <!-- One setting: a card of its own, 8 px from the next. -->
+    <Style x:Key="SarunioRow" BasedOn="{StaticResource SarunioCard}" TargetType="Border">
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
+    <!--
+        The parts of one screen, as a switch above them. The tabs of WPF UI look like plain text on this background, and
+        are easily missed. The Tag of a tab is its icon.
+    -->
+    <Style x:Key="SarunioTab" TargetType="TabItem">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Segment"
+                            MinWidth="136"
+                            Padding="16,6"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="20"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           Symbol="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       Text="{TemplateBinding Header}" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Segment" Property="Background" Value="{DynamicResource ControlAltFillColorQuarternaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Segment" Property="Background" Value="{DynamicResource SarunioAccentTintStrongBrush}" />
+                            <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SarunioTabs" TargetType="TabControl">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SarunioTab}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel KeyboardNavigation.TabNavigation="Local">
+                        <Border Padding="3"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource SarunioSurfaceBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource SarunioSurfaceCornerRadius}"
+                                DockPanel.Dock="Top">
+                            <StackPanel IsItemsHost="True"
+                                        KeyboardNavigation.DirectionalNavigation="Contained"
+                                        KeyboardNavigation.TabIndex="1"
+                                        Orientation="Horizontal" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost"
+                                          ContentSource="SelectedContent"
+                                          KeyboardNavigation.TabIndex="2"
+                                          KeyboardNavigation.TabNavigation="Local" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        A sidebar entry, as WPF UI draws it in LeftFluent, but still: theirs hides the name of the open screen and moves
+        the icon down. The name stays, and the open one shows only by its marker, background and colour.
+    -->
+    <ControlTemplate x:Key="SarunioNavigationItemTemplate" TargetType="ui:NavigationViewItem">
+        <Border x:Name="MainBorder"
+                MinWidth="60"
+                Height="60"
+                Padding="4"
+                HorizontalAlignment="Stretch"
+                Background="Transparent"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+            <Grid>
+                <Rectangle x:Name="ActiveRectangle"
+                           Width="3"
+                           Height="24"
+                           Margin="-4,0,0,0"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Center"
+                           Fill="{DynamicResource NavigationViewSelectionIndicatorForeground}"
+                           Opacity="0"
+                           RadiusX="2"
+                           RadiusY="2" />
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ContentPresenter x:Name="IconContentPresenter"
+                                      Grid.Row="0"
+                                      Content="{TemplateBinding Icon}"
+                                      TextElement.FontSize="24"
+                                      TextElement.Foreground="{DynamicResource NavigationViewItemForegroundLeftFluent}" />
+                    <Grid x:Name="ContentGrid"
+                          Grid.Row="1"
+                          Height="24"
+                          Margin="0,2,0,0">
+                        <ContentPresenter x:Name="ElementContentPresenter"
+                                          HorizontalAlignment="Center"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          RecognizesAccessKey="True"
+                                          TextElement.FontSize="{TemplateBinding TextElement.FontSize}"
+                                          TextElement.Foreground="{DynamicResource NavigationViewItemForegroundLeftFluent}" />
+                    </Grid>
+                    <ContentPresenter x:Name="PART_InfoBadge"
+                                      Grid.Row="0"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Top"
+                                      Content="{TemplateBinding InfoBadge}" />
+                </Grid>
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsActive" Value="True">
+                <Setter TargetName="ActiveRectangle" Property="Opacity" Value="1" />
+                <Setter TargetName="MainBorder" Property="Background" Value="{DynamicResource NavigationViewItemBackgroundSelectedLeftFluent}" />
+                <Setter TargetName="IconContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource NavigationViewSelectionIndicatorForeground}" />
+                <Setter TargetName="ElementContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource NavigationViewSelectionIndicatorForeground}" />
+            </Trigger>
+            <Trigger Property="Icon" Value="{x:Null}">
+                <Setter TargetName="IconContentPresenter" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="InfoBadge" Value="{x:Null}">
+                <Setter TargetName="PART_InfoBadge" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="MainBorder" Property="Background" Value="{DynamicResource NavigationViewItemBackgroundSelectedLeftFluent}" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition Property="IsActive" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="IconContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource NavigationViewItemForegroundPointerOverLeftFluent}" />
+                <Setter TargetName="ElementContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource NavigationViewItemForegroundPointerOverLeftFluent}" />
+            </MultiTrigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+</ResourceDictionary>

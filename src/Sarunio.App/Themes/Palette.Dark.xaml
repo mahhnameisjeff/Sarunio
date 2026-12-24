@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Sarunio's own colours, dark. The same keys as Palette.Light.xaml; see there for what each is for. -->
+
+    <!-- In the dark theme WPF UI fills with Secondary and writes on it in black. -->
+    <Color x:Key="SarunioAccentColor">#12A594</Color>
+    <Color x:Key="SarunioAccentPrimaryColor">#3CC5B2</Color>
+    <Color x:Key="SarunioAccentSecondaryColor">#5CD6C4</Color>
+    <Color x:Key="SarunioAccentTertiaryColor">#8FE5D8</Color>
+
+    <SolidColorBrush x:Key="SarunioAccentTintBrush" Color="#173F3D" />
+    <SolidColorBrush x:Key="SarunioAccentTintStrongBrush" Color="#1E4F4C" />
+
+    <SolidColorBrush x:Key="SarunioHoneyFillBrush" Color="#4D3D1C" />
+    <SolidColorBrush x:Key="SarunioHoneyTextBrush" Color="#F5D58A" />
+
+    <SolidColorBrush x:Key="SarunioBubbleCharacterBrush" Color="#14FFEEDD" />
+    <SolidColorBrush x:Key="SarunioBubbleUserBrush" Color="#173F3D" />
+    <SolidColorBrush x:Key="SarunioBubbleStrokeBrush" Color="#0FFFEEDD" />
+    <SolidColorBrush x:Key="SarunioSurfaceBrush" Color="#10FFF0E4" />
+
+    <SolidColorBrush x:Key="SarunioWashBrush" Color="#08FFB070" />
+</ResourceDictionary>

@@ -1,0 +1,100 @@
+<UserControl x:Class="Sarunio.App.Controls.ModelsFolderRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Focusable="False">
+    <!-- Where downloaded models go, with buttons to change it and to bring the others there. The data context is a ModelsFolderViewModel. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <Style x:Key="Line" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <Border MinHeight="68" Style="{StaticResource SarunioRow}">
+        <DockPanel>
+            <DockPanel Margin="0,16,0,0" DockPanel.Dock="Bottom" Visibility="{Binding CanMove, Converter={StaticResource VisibleWhen}}">
+                <ui:Button Margin="16,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="Move the models to this folder"
+                           Command="{Binding MoveCommand}"
+                           Content="Move them"
+                           DockPanel.Dock="Right"
+                           Icon="{ui:SymbolIcon FolderArrowRight24}" />
+                <TextBlock Style="{StaticResource Line}" VerticalAlignment="Center" Text="{Binding Elsewhere}" />
+            </DockPanel>
+            <DockPanel Margin="0,16,0,0" DockPanel.Dock="Bottom" Visibility="{Binding IsMoving, Converter={StaticResource VisibleWhen}}">
+                <ui:Button Margin="16,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="Stop moving the models"
+                           Command="{Binding StopCommand}"
+                           Content="Stop"
+                           DockPanel.Dock="Right" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Line}" Text="Moving your models here. You can stop at any time and go on later: every model keeps working." />
+                    <ProgressBar Margin="0,8"
+                                 AutomationProperties.Name="Progress"
+                                 Maximum="1"
+                                 Value="{Binding Progress, Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource Line}" Text="{Binding ProgressText}" />
+                </StackPanel>
+            </DockPanel>
+            <StackPanel Margin="16,0,0,0"
+                        VerticalAlignment="Center"
+                        DockPanel.Dock="Right"
+                        IsEnabled="{Binding IsIdle}"
+                        Orientation="Horizontal">
+                <ui:Button Margin="0,0,8,0"
+                           Command="{Binding CheckAgainCommand}"
+                           Content="Check again"
+                           Icon="{ui:SymbolIcon ArrowClockwise24}"
+                           Visibility="{Binding IsMissing, Converter={StaticResource VisibleWhen}}" />
+                <ui:Button Margin="0,0,8,0"
+                           AutomationProperties.Name="Use the usual folder again"
+                           Command="{Binding UseDefaultCommand}"
+                           Icon="{ui:SymbolIcon ArrowReset24}"
+                           ToolTip="Use the usual folder again"
+                           Visibility="{Binding IsChosen, Converter={StaticResource VisibleWhen}}" />
+                <ui:Button AutomationProperties.Name="Change the folder for models"
+                           Click="OnChange"
+                           Content="Change…"
+                           Icon="{ui:SymbolIcon FolderOpen24}" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource Line}" FontSize="14" Text="Folder for models" />
+                <TextBlock Style="{StaticResource Line}" Text="Downloaded models go here. Those from before stay where they are and keep working." />
+                <!-- When it is away, the note names it and says what to do. -->
+                <TextBlock Margin="0,4,0,0" FontWeight="SemiBold" Text="{Binding Location}">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource Line}" TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Note}">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource Line}" TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                    <Setter Property="Margin" Value="0,4,0,0" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Style="{StaticResource Line}"
+                           Margin="0,4,0,0"
+                           AutomationProperties.LiveSetting="Assertive"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding Error}"
+                           Visibility="{Binding HasError, Converter={StaticResource VisibleWhen}}" />
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>

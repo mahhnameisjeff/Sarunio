@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Sarunio's own colours, light. Teal, from the app icon, for what is active, honey for small warm touches, paper for surfaces.
+         Look.cs puts this file or its dark twin in place when the theme changes, so views use these keys with
+         DynamicResource only. Text on every fill here has at least 4.5:1 contrast. -->
+
+    <!-- The accent, given to WPF UI: Primary fills buttons and switches (white text on it),
+         Secondary is accent-coloured text and links, Tertiary is the pressed and strongest tone. -->
+    <Color x:Key="SarunioAccentColor">#12A594</Color>
+    <Color x:Key="SarunioAccentPrimaryColor">#0E7C7B</Color>
+    <Color x:Key="SarunioAccentSecondaryColor">#0B6464</Color>
+    <Color x:Key="SarunioAccentTertiaryColor">#084D4E</Color>
+
+    <!-- A wash of the accent: what the user said, and the talk button at rest. -->
+    <SolidColorBrush x:Key="SarunioAccentTintBrush" Color="#DCF0EE" />
+    <SolidColorBrush x:Key="SarunioAccentTintStrongBrush" Color="#C6E6E2" />
+
+    <!-- Honey: a portrait without a picture, the circle behind an empty-state icon. -->
+    <SolidColorBrush x:Key="SarunioHoneyFillBrush" Color="#F8E6BE" />
+    <SolidColorBrush x:Key="SarunioHoneyTextBrush" Color="#7A5600" />
+
+    <!-- Paper: what the character said, and the rows and cards that hold settings. -->
+    <SolidColorBrush x:Key="SarunioBubbleCharacterBrush" Color="#F7FFFCF8" />
+    <SolidColorBrush x:Key="SarunioBubbleUserBrush" Color="#DCF0EE" />
+    <SolidColorBrush x:Key="SarunioBubbleStrokeBrush" Color="#0F0B4A4A" />
+    <SolidColorBrush x:Key="SarunioSurfaceBrush" Color="#C8FFFDFA" />
+
+    <!-- Laid over the Mica backdrop, so the grey of the window leans warm. -->
+    <SolidColorBrush x:Key="SarunioWashBrush" Color="#0CF0B060" />
+</ResourceDictionary>

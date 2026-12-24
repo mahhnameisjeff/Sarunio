@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.Core.Tests" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+    <Compile Include="..\Sarunio.Drawing\Protocol.cs" Link="Protocol.cs" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <DrawingOutput>..\Sarunio.Drawing\bin\$(Configuration)\$(TargetFramework)\</DrawingOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Built first and copied into a folder of its own, but not referenced: it is a separate program. -->
+    <ProjectReference Include="..\Sarunio.Drawing\Sarunio.Drawing.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <Content Include="$(DrawingOutput)sarunio-drawing.exe;$(DrawingOutput)sarunio-drawing.dll;$(DrawingOutput)sarunio-drawing.deps.json;$(DrawingOutput)sarunio-drawing.runtimeconfig.json" LinkBase="sarunio-drawing" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

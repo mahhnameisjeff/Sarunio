@@ -1,0 +1,1299 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "chat-9b-q8",
+      "role": "chat",
+      "name": "Qwen3.5 9B (Q8)",
+      "plain": "Talks the most naturally",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q8_0.gguf",
+      "sizeBytes": 9527502048,
+      "sha256": "809626574d0cb43d4becfa56169980da2bb448f2299270f7be443cb89d0a6ae4",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF"
+    },
+    {
+      "id": "chat-9b-q5",
+      "role": "chat",
+      "name": "Qwen3.5 9B (Q5)",
+      "plain": "Talks very naturally",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q5_K_M.gguf",
+      "sizeBytes": 6577841376,
+      "sha256": "dc2a39aef291f91a9116ad214058da0d86eb648743a124bd8c333787c4b9c91c",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF"
+    },
+    {
+      "id": "chat-4b-q8",
+      "role": "chat",
+      "name": "Qwen3.5 4B (Q8)",
+      "plain": "Talks well",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q8_0.gguf",
+      "sizeBytes": 4482403488,
+      "sha256": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF"
+    },
+    {
+      "id": "chat-4b-q4",
+      "role": "chat",
+      "name": "Qwen3.5 4B (Q4)",
+      "plain": "Talks well, on graphics cards with less memory",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+      "sizeBytes": 2740937888,
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF"
+    },
+    {
+      "id": "chat-2b-q4",
+      "role": "chat",
+      "name": "Qwen3.5 2B (Q4)",
+      "plain": "Gives simpler answers, and runs on nearly every PC",
+      "languages": [
+        "en",
+        "de",
+        "es",
+        "fr"
+      ],
+      "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+      "sizeBytes": 1280835840,
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF"
+    },
+    {
+      "id": "chat-gemma-e4b",
+      "role": "chat",
+      "name": "Gemma 4 E4B (Q4)",
+      "plain": "A smaller one from Google",
+      "isUntried": true,
+      "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf",
+      "sizeBytes": 4977171584,
+      "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF"
+    },
+    {
+      "id": "chat-gemma-12b",
+      "role": "chat",
+      "name": "Gemma 4 12B (Q4)",
+      "plain": "A medium one from Google",
+      "isUntried": true,
+      "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/gemma-4-12b-it-Q4_K_M.gguf",
+      "sizeBytes": 7121861440,
+      "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF"
+    },
+    {
+      "id": "chat-ministral-14b",
+      "role": "chat",
+      "name": "Ministral 3 14B (Q4)",
+      "plain": "A medium one from Mistral in France",
+      "languages": [
+        "en",
+        "fr",
+        "es",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "zh",
+        "ja",
+        "ko",
+        "ar"
+      ],
+      "isUntried": true,
+      "url": "https://huggingface.co/unsloth/Ministral-3-14B-Instruct-2512-GGUF/resolve/9b948841b705cc11285ff274b84ba6c885908b19/Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
+      "sizeBytes": 8239067840,
+      "sha256": "76ce697c065f2e40f1e8e958118b02cab38e2c10a6015f7d7908036a292dc8c8",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Ministral-3-14B-Instruct-2512-GGUF"
+    },
+    {
+      "id": "chat-qwen-27b",
+      "role": "chat",
+      "name": "Qwen3.8 27B (Q4)",
+      "plain": "A large one from Alibaba, for the strongest graphics cards",
+      "isUntried": true,
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "sizeBytes": 16564259744,
+      "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
+    },
+    {
+      "id": "chat-gemma-26b",
+      "role": "chat",
+      "name": "Gemma 4 26B A4B (Q4)",
+      "plain": "A large one from Google that uses only a part of itself at a time",
+      "hasExperts": true,
+      "url": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/c099eb48e663fd284577b04978a94ffccb261841/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "sizeBytes": 16947541728,
+      "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF"
+    },
+    {
+      "id": "chat-4b-abliterated",
+      "role": "chat",
+      "name": "Qwen3.5 4B abliterated (Q4)",
+      "plain": "Talks well, and refuses almost nothing",
+      "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
+      "sizeBytes": 2707514688,
+      "sha256": "423f10b6ec2d99c3378143d7cd3b80eb4887b3ed92103103ac59173b404f4f7c",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF"
+    },
+    {
+      "id": "chat-9b-abliterated",
+      "role": "chat",
+      "name": "Qwen3.5 9B abliterated (Q5)",
+      "plain": "Talks very naturally, and refuses almost nothing",
+      "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q5_K_M.gguf",
+      "sizeBytes": 6522004864,
+      "sha256": "946072b16f5d672e60357410f900888f6522b3ae49f241b5bf2142cb89637fb6",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF"
+    },
+    {
+      "id": "whisper-turbo",
+      "role": "stt",
+      "name": "Whisper large v3 turbo",
+      "plain": "Understands you well in most languages",
+      "gpuGb": 1.1,
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin",
+      "sizeBytes": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "license": "MIT",
+      "page": "https://huggingface.co/ggerganov/whisper.cpp"
+    },
+    {
+      "id": "whisper-small",
+      "role": "stt",
+      "name": "Whisper small",
+      "plain": "Understands English well, and other languages less well",
+      "gpuGb": 0.5,
+      "languages": [
+        "en"
+      ],
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
+      "sizeBytes": 190085487,
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+      "license": "MIT",
+      "page": "https://huggingface.co/ggerganov/whisper.cpp"
+    },
+    {
+      "id": "whisper-large",
+      "role": "stt",
+      "name": "Whisper large v3",
+      "plain": "The most thorough one of the Whisper family, but takes longer",
+      "gpuGb": 1.9,
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-q5_0.bin",
+      "sizeBytes": 1081140203,
+      "sha256": "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
+      "license": "MIT",
+      "page": "https://huggingface.co/ggerganov/whisper.cpp"
+    },
+    {
+      "id": "parakeet",
+      "role": "stt",
+      "name": "Parakeet TDT 0.6B v3",
+      "plain": "A very quick one from NVIDIA for European languages",
+      "gpuGb": 1.7,
+      "languages": [
+        "bg",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "hr",
+        "hu",
+        "it",
+        "lt",
+        "lv",
+        "mt",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "uk"
+      ],
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+      "sizeBytes": 915735472,
+      "sha256": "50d4acd0c99b71cd16a8521c3ffc14aa95fc7363b85df8e7cb5dae0c6c5c1b06",
+      "license": "CC BY 4.0",
+      "page": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+    },
+    {
+      "id": "cohere-nano",
+      "role": "stt",
+      "name": "Cohere Transcribe 2 nano",
+      "plain": "A small one from Cohere",
+      "gpuGb": 1.4,
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "el",
+        "ar",
+        "ja",
+        "zh",
+        "vi",
+        "ko"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf",
+      "sizeBytes": 544394400,
+      "sha256": "c2df7d2113cb12d230e04153ffc3610284f69d5eeb7b7f9735492ce5ef039fbe",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+    },
+    {
+      "id": "cohere",
+      "role": "stt",
+      "name": "Cohere Transcribe 2",
+      "plain": "A large, careful one from Cohere",
+      "gpuGb": 3.1,
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "el",
+        "ar",
+        "ja",
+        "zh",
+        "vi",
+        "ko"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+      "sizeBytes": 2365879904,
+      "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+    },
+    {
+      "id": "qwen-asr-small",
+      "role": "stt",
+      "name": "Qwen3-ASR 0.6B",
+      "plain": "A smaller one from Alibaba",
+      "gpuGb": 1.9,
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "tl",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+      "sizeBytes": 1151279968,
+      "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+    },
+    {
+      "id": "qwen-asr",
+      "role": "stt",
+      "name": "Qwen3-ASR 1.7B",
+      "plain": "A large one from Alibaba",
+      "gpuGb": 3.2,
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "tl",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+      "sizeBytes": 2473017600,
+      "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+    },
+    {
+      "id": "kokoro",
+      "role": "tts",
+      "name": "Kokoro, voices in 8 languages",
+      "plain": "Quick voices, most of them English",
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "pt",
+        "zh"
+      ],
+      "url": "https://github.com/Lyrcaxis/KokoroSharpBinaries/releases/download/v2.0.0/kokoro-fp16.onnx",
+      "sizeBytes": 163636560,
+      "sha256": "027a25b14aef7d3ae57fd09301ebefbec868e79d55213d07e4f3af442f5ba352",
+      "license": "Apache 2.0",
+      "page": "https://github.com/Lyrcaxis/KokoroSharpBinaries"
+    },
+    {
+      "id": "flux2-klein-9b",
+      "role": "image",
+      "name": "FLUX.2 klein 9B",
+      "plain": "Draws in finer detail, and keeps each character's face",
+      "terms": "The licence of the image model allows only non-commercial use.",
+      "gpuGb": 8.7,
+      "minGpuGb": 13,
+      "url": "https://huggingface.co/unsloth/FLUX.2-klein-9B-GGUF/resolve/6db9b2d0479c98795589c94c9beef5cc818c6966/flux-2-klein-9b-Q4_K_M.gguf",
+      "sizeBytes": 5673900320,
+      "sha256": "23cadc53168a1b9c607a79d2b8cf942deeb0b48dcdb6024bf757360c7a746c19",
+      "companions": [
+        {
+          "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors",
+          "sizeBytes": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "name": "FLUX.2 VAE",
+          "setting": "vae"
+        },
+        {
+          "url": "https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/a6adef130ffb23ddaf1a62fec9dced968c9bc482/Qwen3-8B-Q4_K_M.gguf",
+          "sizeBytes": 5027784512,
+          "sha256": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4",
+          "name": "Qwen3 8B text encoder",
+          "setting": "llm"
+        }
+      ],
+      "license": "FLUX Non-Commercial License",
+      "page": "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B"
+    },
+    {
+      "id": "flux3-klein",
+      "role": "image",
+      "name": "FLUX.3 klein",
+      "plain": "Follows the words more closely, and keeps each character's face",
+      "terms": "The image model has a licence of its own with conditions, above all for companies. Read it on its page.",
+      "gpuGb": 8.9,
+      "minGpuGb": 10,
+      "url": "https://huggingface.co/leejet/flux-3-image-klein-GGUF/resolve/57dfa91df2284f4985a4107c399d05d12e0f9b63/flux3-image-klein-Q8_0.gguf",
+      "sizeBytes": 6151716032,
+      "sha256": "8b71ffd749bcacbd50cc0acca4f2d31a044c94412743e1e780db99bf13f89752",
+      "companions": [
+        {
+          "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors",
+          "sizeBytes": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "name": "FLUX.2 VAE",
+          "setting": "vae"
+        },
+        {
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+          "sizeBytes": 2497281664,
+          "sha256": "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+          "name": "Qwen3-VL 4B text encoder",
+          "setting": "llm"
+        }
+      ],
+      "license": "FLUX Kommunity License",
+      "page": "https://huggingface.co/black-forest-labs/flux-3-image-klein"
+    },
+    {
+      "id": "flux2-klein",
+      "role": "image",
+      "name": "FLUX.2 klein 4B",
+      "plain": "Draws portraits and scenes, and keeps each character's face",
+      "gpuGb": 5.7,
+      "url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+      "sizeBytes": 2460378560,
+      "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+      "companions": [
+        {
+          "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors",
+          "sizeBytes": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "name": "FLUX.2 VAE",
+          "setting": "vae"
+        },
+        {
+          "url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+          "sizeBytes": 2497281312,
+          "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+          "name": "Qwen3 4B text encoder",
+          "setting": "llm"
+        }
+      ],
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B"
+    },
+    {
+      "id": "aivars",
+      "role": "tts",
+      "name": "Aivars, a Latvian voice",
+      "plain": "A Latvian voice",
+      "languages": [
+        "lv"
+      ],
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/lv/lv_LV/aivars/medium/lv_LV-aivars-medium.onnx",
+      "sizeBytes": 63511038,
+      "sha256": "9d855a47c22e2b94795be9e0eb9e8c4c02ce251dc89461dede94de20ff08bd8e",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/lv/lv_LV/aivars/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/lv/lv_LV/aivars/medium/lv_LV-aivars-medium.onnx.json",
+          "sizeBytes": 7242,
+          "sha256": "08ae2c297be8aa04f15f3f97b7ffeae0146b30b0bd8f7baebcdc46bc2c2f33dc"
+        }
+      ]
+    },
+    {
+      "id": "piper-de",
+      "role": "tts",
+      "name": "Thorsten, a German voice",
+      "plain": "A German voice",
+      "languages": [
+        "de"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json",
+          "sizeBytes": 6455,
+          "sha256": "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9"
+        }
+      ]
+    },
+    {
+      "id": "piper-nl",
+      "role": "tts",
+      "name": "Pim, a Dutch voice",
+      "plain": "A Dutch voice",
+      "languages": [
+        "nl"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "1e1ed370c3b60ca734e525bdcd1f05f71b42bfb0a15693f1e89c012d72052d2a",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/pim/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx.json",
+          "sizeBytes": 6288,
+          "sha256": "eaf09475a6b62191e2f3045202d63b9eb77d5f9769cf2de2f12d4d3c046bf3ac"
+        }
+      ]
+    },
+    {
+      "id": "piper-pl",
+      "role": "tts",
+      "name": "Gosia, a Polish voice",
+      "plain": "A Polish voice",
+      "languages": [
+        "pl"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "d322ded1f1daffeab41bbacd43d6f62ac83a4a5d4d63a297aa39f345f506b358",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx.json",
+          "sizeBytes": 6131,
+          "sha256": "f0cc2f4f53d60274a79bf6ec9d8d17c02e188ae3c7cc170f6d308a97526c351b"
+        }
+      ]
+    },
+    {
+      "id": "piper-ru",
+      "role": "tts",
+      "name": "Denis, a Russian voice",
+      "plain": "A Russian voice",
+      "languages": [
+        "ru"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/ru/ru_RU/denis/medium/ru_RU-denis-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "879bc365cb14d1380e3f5ed6044162ccf54c99f6161871569b7f830aec3ce841",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/denis/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/ru/ru_RU/denis/medium/ru_RU-denis-medium.onnx.json",
+          "sizeBytes": 6196,
+          "sha256": "5891b94580ae739a8cdc5d17591db6800333f85164d13599aca893883d99b9eb"
+        }
+      ]
+    },
+    {
+      "id": "piper-uk",
+      "role": "tts",
+      "name": "Lada, Mykyta and Tetiana, Ukrainian voices",
+      "plain": "Ukrainian voices",
+      "languages": [
+        "uk"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/uk/uk_UA/ukrainian_tts/medium/uk_UA-ukrainian_tts-medium.onnx",
+      "sizeBytes": 76735663,
+      "sha256": "7920419ac5f6fd8b6450520f24b52ed5a319cb53dd018fbcd71c9e079cbac84f",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/uk/uk_UA/ukrainian_tts/medium/uk_UA-ukrainian_tts-medium.onnx.json",
+          "sizeBytes": 2002,
+          "sha256": "4e96e72917ca9b94edc77d6ccfee03a73f450ba2fc1ca93c2e562bc014e5aa55"
+        }
+      ]
+    },
+    {
+      "id": "piper-cs",
+      "role": "tts",
+      "name": "Jirka, a Czech voice",
+      "plain": "A Czech voice",
+      "languages": [
+        "cs"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "9bc0b76bb8f26e1d542bf7ed2ce8a6c764605a5f6edcc7663bd637d0b684c5d9",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/jirka/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx.json",
+          "sizeBytes": 6154,
+          "sha256": "0f3e02a631b1c17b4d6bb2fda7f113d5d52788c6494884f4e376b4b6f50cea1e"
+        }
+      ]
+    },
+    {
+      "id": "piper-sv",
+      "role": "tts",
+      "name": "NST, a Swedish voice",
+      "plain": "A Swedish voice",
+      "languages": [
+        "sv"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sv/sv_SE/nst/medium/sv_SE-nst-medium.onnx",
+      "sizeBytes": 63104526,
+      "sha256": "df011f56825a59dd1efc080c38a65a1ef70407e60f63050e9246f43a3d7e471e",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/sv/sv_SE/nst/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sv/sv_SE/nst/medium/sv_SE-nst-medium.onnx.json",
+          "sizeBytes": 4157,
+          "sha256": "d45dd74cbb4eca58694bf04a97e243044092476f28a55ae26424f0653086980a"
+        }
+      ]
+    },
+    {
+      "id": "piper-no",
+      "role": "tts",
+      "name": "Talesyntese, a Norwegian voice",
+      "plain": "A Norwegian voice",
+      "languages": [
+        "no"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "f5f33d4e2a67cbef7cc5bab6d4b773a815e6a5cb02438509ea9b7493696f539f",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/no/no_NO/talesyntese/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx.json",
+          "sizeBytes": 6256,
+          "sha256": "373bcab7364e99f8ab9d4ffc79dfb7599171000e62c010d4354a3268bd2d404c"
+        }
+      ]
+    },
+    {
+      "id": "piper-fi",
+      "role": "tts",
+      "name": "Harri, a Finnish voice",
+      "plain": "A Finnish voice",
+      "languages": [
+        "fi"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "315cd970fc5e3dbae98998cbe9926527196c0a3ebdc7e02e21bd9e7325fd085b",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/fi/fi_FI/harri/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx.json",
+          "sizeBytes": 6079,
+          "sha256": "716ad6fd8cadcdf2f926e76d6f5ce757a93a3fe55e78077319006ea27e60777f"
+        }
+      ]
+    },
+    {
+      "id": "piper-hu",
+      "role": "tts",
+      "name": "Anna, a Hungarian voice",
+      "plain": "A Hungarian voice",
+      "languages": [
+        "hu"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "134086669d0c0565672a4d9db812d8a8578d8dfc8f675a3f730456cf535bd1f2",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/hu/hu_HU/anna/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx.json",
+          "sizeBytes": 6106,
+          "sha256": "29471452aad97f5d6143c2fe346bf205cb0e42acdb7b6595413695d792efe5e5"
+        }
+      ]
+    },
+    {
+      "id": "piper-ro",
+      "role": "tts",
+      "name": "Mihai, a Romanian voice",
+      "plain": "A Romanian voice",
+      "languages": [
+        "ro"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "ac9e1be65c059279c53500f11e8c276657c7e48a2d33b733add35dbe75748e29",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/ro/ro_RO/mihai/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json",
+          "sizeBytes": 6164,
+          "sha256": "676076b40563fd494fca394265b0a90f9a984f2949b89ed3c83447917b3e8f3a"
+        }
+      ]
+    },
+    {
+      "id": "piper-el",
+      "role": "tts",
+      "name": "Rapunzelina, a Greek voice",
+      "plain": "A Greek voice",
+      "languages": [
+        "el"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/el/el_GR/rapunzelina/medium/el_GR-rapunzelina-medium.onnx",
+      "sizeBytes": 62950044,
+      "sha256": "3ca9fb3092215ee92edfc019b43feb0115ff4dfe638eb34474833ab1de840952",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/el/el_GR/rapunzelina/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/el/el_GR/rapunzelina/medium/el_GR-rapunzelina-medium.onnx.json",
+          "sizeBytes": 4973,
+          "sha256": "3a6182ec7c7550e14ef15e5d9badbb18f973a434086ac9658a1b10991fd192f8"
+        }
+      ]
+    },
+    {
+      "id": "piper-sk",
+      "role": "tts",
+      "name": "Lili, a Slovak voice",
+      "plain": "A Slovak voice",
+      "languages": [
+        "sk"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sk/sk_SK/lili/medium/sk_SK-lili-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "5e157712483b66d99289e663ca5728bceb4b4e48d84d837c58796b2f9690de16",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/sk/sk_SK/lili/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sk/sk_SK/lili/medium/sk_SK-lili-medium.onnx.json",
+          "sizeBytes": 6151,
+          "sha256": "3dd2ed090b681d8ddd9117c8413d9c8a5b56e6845b7bdcae8e2269447917e464"
+        }
+      ]
+    },
+    {
+      "id": "piper-bg",
+      "role": "tts",
+      "name": "Dimitar, a Bulgarian voice",
+      "plain": "A Bulgarian voice",
+      "languages": [
+        "bg"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/bg/bg_BG/dimitar/medium/bg_BG-dimitar-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "2305bc55def71c799fbfc866d15415f57a3465097b7bf9be41a14a26574ad6f3",
+      "license": "CC0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/bg/bg_BG/dimitar/medium/bg_BG-dimitar-medium.onnx.json",
+          "sizeBytes": 6107,
+          "sha256": "5e604812cfc68864643ae2b76bdfaea24142afb21f1830f099f2362a3280d514"
+        }
+      ]
+    },
+    {
+      "id": "piper-sl",
+      "role": "tts",
+      "name": "Artur, a Slovenian voice",
+      "plain": "A Slovenian voice",
+      "languages": [
+        "sl"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sl/sl_SI/artur/medium/sl_SI-artur-medium.onnx",
+      "sizeBytes": 63200492,
+      "sha256": "9222ed93ef425524ad4be0b083369af8ea8db18455576a6016b154192f4ed38c",
+      "license": "CC BY 4.0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/sl/sl_SI/artur/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/sl/sl_SI/artur/medium/sl_SI-artur-medium.onnx.json",
+          "sizeBytes": 4970,
+          "sha256": "741283430f1fa2be5c61717c6f1fe795a7b9f537491927340dd12f90f3b3cc04"
+        }
+      ]
+    },
+    {
+      "id": "piper-vi",
+      "role": "tts",
+      "name": "VAIS1000, a Vietnamese voice",
+      "plain": "A Vietnamese voice",
+      "languages": [
+        "vi"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.onnx",
+      "sizeBytes": 63221984,
+      "sha256": "0567643f67b8329a46b3f0b549befc58e1e7e21ef558677768068d23a41d8471",
+      "license": "CC BY 4.0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.onnx.json",
+          "sizeBytes": 6197,
+          "sha256": "19240ab1eb13e5eb9c7dd00f9d1de5db08ff88d591c5008cbd24f1a25f51e13a"
+        }
+      ]
+    },
+    {
+      "id": "piper-et",
+      "role": "tts",
+      "name": "Albert, Kalev, Mari and Vesta, Estonian voices",
+      "plain": "Estonian voices",
+      "languages": [
+        "et"
+      ],
+      "isUntried": true,
+      "engine": "piper",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/et/et_EE/news/medium/et_EE-news-medium.onnx",
+      "sizeBytes": 76757937,
+      "sha256": "e4a55ec42364c5a2d060bf51ef7525b141b24cd56426f61a3702b44f68f5f21f",
+      "license": "CC BY 4.0",
+      "page": "https://huggingface.co/rhasspy/piper-voices/tree/main/et/et_EE/news/medium",
+      "companions": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/c6f97394e50f7b497d4c739188a49a0f1b532767/et/et_EE/news/medium/et_EE-news-medium.onnx.json",
+          "sizeBytes": 6353,
+          "sha256": "281235a43df750a5ca3edc0c752a74c3487e63609c53468a7fce1d4b93d161af"
+        }
+      ]
+    },
+    {
+      "id": "qwen-voices",
+      "role": "tts",
+      "name": "Qwen3-TTS 1.7B, voices with moods",
+      "plain": "Voices with moods",
+      "gpuGb": 3.3,
+      "languages": [
+        "en",
+        "zh",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ],
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/7bf59653219e111a6850422fdbdf27faeb4c3c33/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+      "sizeBytes": 2817055200,
+      "sha256": "c8ac3f94b6e73f137c0e7ecc9270bc8faec7a476ff799b87e48844d1d0987ac3",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    },
+    {
+      "id": "voxcpm-voices",
+      "role": "tts",
+      "name": "VoxCPM2, voices made from a description",
+      "plain": "Voices made from a description",
+      "gpuGb": 3.5,
+      "languages": [
+        "ar",
+        "my",
+        "zh",
+        "da",
+        "nl",
+        "en",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "he",
+        "hi",
+        "id",
+        "it",
+        "ja",
+        "km",
+        "ko",
+        "lo",
+        "ms",
+        "no",
+        "pl",
+        "pt",
+        "ru",
+        "es",
+        "sw",
+        "sv",
+        "tl",
+        "th",
+        "tr",
+        "vi"
+      ],
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/7bf59653219e111a6850422fdbdf27faeb4c3c33/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+      "sizeBytes": 2955007488,
+      "sha256": "8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/openbmb/VoxCPM2"
+    },
+    {
+      "id": "chatterbox",
+      "role": "tts",
+      "name": "Chatterbox, lively voices",
+      "plain": "Lively voices that copy a sample, a little slower to begin",
+      "gpuGb": 2.6,
+      "languages": [
+        "ar",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "hi",
+        "it",
+        "ko",
+        "ms",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "sv",
+        "sw",
+        "tr"
+      ],
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+      "sizeBytes": 2088399204,
+      "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453",
+      "license": "MIT",
+      "page": "https://huggingface.co/ResembleAI/chatterbox"
+    },
+    {
+      "id": "cosyvoice",
+      "role": "tts",
+      "name": "CosyVoice 3, voices with moods",
+      "plain": "Voices that copy a sample and follow the mood",
+      "gpuGb": 2.8,
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ru",
+        "yue"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+      "sizeBytes": 2257658336,
+      "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
+    },
+    {
+      "id": "qwen-copy",
+      "role": "tts",
+      "name": "Qwen3-TTS 1.7B Base",
+      "plain": "Voices that copy a sample closely, without moods",
+      "gpuGb": 3.3,
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+      "sizeBytes": 2695186240,
+      "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    },
+    {
+      "id": "magpie",
+      "role": "tts",
+      "name": "Magpie TTS Multilingual",
+      "plain": "A few ready voices from NVIDIA",
+      "gpuGb": 2.1,
+      "languages": [
+        "ar",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ko",
+        "pt",
+        "vi",
+        "zh"
+      ],
+      "isUntried": true,
+      "engine": "audio-engine",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/11e3c47bb075d56ca5ecce2a71efd10a912188a9/MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-q8_0.gguf",
+      "sizeBytes": 1562142912,
+      "sha256": "c762503a80f9af75db33379763b923c5c8a00ca79374e1e0d4051e6d68151377",
+      "license": "NVIDIA Open Model License",
+      "page": "https://huggingface.co/nvidia/magpie_tts_multilingual_357m"
+    },
+    {
+      "id": "embedding-qwen3",
+      "role": "embedding",
+      "name": "Qwen3-Embedding 0.6B",
+      "plain": "Finds what you said before about the same thing",
+      "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf",
+      "sizeBytes": 639150592,
+      "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF"
+    }
+  ],
+  "sets": [
+    {
+      "id": "best",
+      "name": "Best",
+      "description": "The most natural conversations. For graphics cards with about 16 GB.",
+      "minGpuGb": 10.8,
+      "models": [
+        "chat-9b-q8",
+        "whisper-turbo",
+        "kokoro"
+      ]
+    },
+    {
+      "id": "quality",
+      "name": "Quality",
+      "description": "Natural conversations. For graphics cards with about 10 to 12 GB.",
+      "minGpuGb": 8,
+      "models": [
+        "chat-9b-q5",
+        "whisper-turbo",
+        "kokoro"
+      ]
+    },
+    {
+      "id": "balanced",
+      "name": "Balanced",
+      "description": "Good conversations. For graphics cards with about 8 GB.",
+      "minGpuGb": 6,
+      "models": [
+        "chat-4b-q8",
+        "whisper-turbo",
+        "kokoro"
+      ]
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "description": "For graphics cards with about 6 GB.",
+      "minGpuGb": 4,
+      "models": [
+        "chat-4b-q4",
+        "whisper-small",
+        "kokoro"
+      ]
+    },
+    {
+      "id": "small",
+      "name": "Small",
+      "description": "The quickest download. Runs on nearly every PC, with simpler answers.",
+      "minGpuGb": 0,
+      "models": [
+        "chat-2b-q4",
+        "whisper-small",
+        "kokoro"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "cuda",
+      "name": "More speed on NVIDIA cards",
+      "what": "A second version of the chat engine, made for NVIDIA cards.",
+      "why": "Characters may begin to answer a little sooner with it. Everything works without it too, and when it does not start, the usual engine is used. It has not been tried on a real NVIDIA card yet.",
+      "folder": "tools/llama-server/cuda",
+      "proof": "llama-server.exe",
+      "needs": "cuda",
+      "isSuggested": false,
+      "unpackedBytes": 1430000000,
+      "license": "MIT, with NVIDIA files under the CUDA EULA",
+      "page": "https://github.com/ggml-org/llama.cpp/releases/tag/b13368",
+      "archives": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-cuda-12.4-x64.zip",
+          "sizeBytes": 389543210,
+          "sha256": "3295675782a69300436556f588fc56c3bd09200c6c9a259aca1114c0bcd56654",
+          "take": [
+            "llama-server.exe",
+            "*.dll",
+            "LICENSE*"
+          ]
+        },
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/cudart-llama-bin-win-cuda-12.4-x64.zip",
+          "sizeBytes": 391443627,
+          "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6",
+          "take": [
+            "*.dll"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portraits",
+      "name": "Draw portraits",
+      "what": "An engine and an image model that draw pictures on your PC.",
+      "why": "Your characters get a face that fits their description, and every picture of the chat keeps it. Without it you can still choose a picture from a file.",
+      "asks": "pictures",
+      "folder": "tools/stable-diffusion",
+      "proof": "stable-diffusion.dll",
+      "needs": "vulkan",
+      "unpackedBytes": 93000000,
+      "license": "MIT, with parts under BSD licences and Apache 2.0",
+      "page": "https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1288-addada6",
+      "models": [
+        "flux2-klein-9b",
+        "flux3-klein",
+        "flux2-klein"
+      ],
+      "archives": [
+        {
+          "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1288-addada6/sd-master-addada6-bin-win-vulkan-x64.zip",
+          "sizeBytes": 32826391,
+          "sha256": "0dcd9653125f842912ee925caa1b2f483f1494934fcc5aff9709dcedc55032a0",
+          "take": [
+            "*.dll",
+            "*.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "piper",
+      "name": "Latvian and other Piper voices",
+      "what": "A program that turns text into sounds, and a Latvian voice that uses it.",
+      "why": "Characters can speak Latvian. Piper voices for other languages use the same program.",
+      "folder": "tools/espeak-ng",
+      "proof": "espeak-ng.exe",
+      "unpackedBytes": 26000000,
+      "license": "GPL v3",
+      "page": "https://github.com/espeak-ng/espeak-ng/tree/1.52.0",
+      "models": [
+        "aivars"
+      ],
+      "archives": [
+        {
+          "url": "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi",
+          "sizeBytes": 12765862,
+          "sha256": "7f673c709ea5dd579d3b5ebb98688cc575328a6ab7438d2bc405b88cedaeafb9",
+          "root": "eSpeak NG"
+        }
+      ]
+    },
+    {
+      "id": "moods",
+      "name": "Voices with moods",
+      "what": "Two voice models that speak in the mood of each answer, for example happy, annoyed or whispering. One of them makes a voice of its own for each character from a description.",
+      "why": "Characters sound more alive, and each can have a voice that fits them. Not for Latvian. Needs about 3 GB of graphics memory while talking.",
+      "asks": "moods",
+      "needs": "vulkan",
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/audio-cpp/audio.cpp-gguf",
+      "models": [
+        "qwen-voices",
+        "voxcpm-voices"
+      ]
+    },
+    {
+      "id": "audio-engine",
+      "name": "Engine for more voices",
+      "what": "A program that runs many kinds of voices and speech recognition on the graphics card.",
+      "why": "It comes along with every model that needs it. Add it by itself for a model file of your own.",
+      "folder": "tools/audio.cpp",
+      "proof": "audiocpp.dll",
+      "needs": "vulkan",
+      "unpackedBytes": 104000000,
+      "license": "Apache 2.0",
+      "page": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.8",
+      "archives": [
+        {
+          "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-lib-windows-x64-vulkan-portable.zip",
+          "sizeBytes": 36700977,
+          "sha256": "8014ba299eb6215f80b34846f598fc3df3dc747643ac3e2a78369dae18fc0359",
+          "take": [
+            "libs/*.dll",
+            "LICENSE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remembering",
+      "name": "Remembering by meaning",
+      "what": "A small model that finds what was said before about the same thing, in whatever words.",
+      "why": "Characters recall details of earlier conversations, such as the name of your cat, and background that fits the talk. It runs on the processor and takes no graphics memory.",
+      "isSuggested": true,
+      "license": "Apache 2.0",
+      "page": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF",
+      "models": [
+        "embedding-qwen3"
+      ]
+    }
+  ]
+}

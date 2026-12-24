@@ -1,0 +1,35 @@
+<UserControl x:Class="Sarunio.App.Controls.FitBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:Sarunio.Core.Models;assembly=Sarunio.Core"
+             x:Name="Root"
+             Height="8"
+             Focusable="False">
+    <Grid>
+        <Border Background="{DynamicResource ControlAltFillColorQuarternaryBrush}" CornerRadius="4" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="Used" Width="0*" />
+                <ColumnDefinition x:Name="Free" Width="1*" />
+            </Grid.ColumnDefinitions>
+            <Border CornerRadius="4">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Level, ElementName=Root}" Value="{x:Static models:FitLevel.Green}">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level, ElementName=Root}" Value="{x:Static models:FitLevel.Yellow}">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level, ElementName=Root}" Value="{x:Static models:FitLevel.Red}">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

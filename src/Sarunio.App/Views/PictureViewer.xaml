@@ -1,0 +1,160 @@
+<UserControl x:Class="Sarunio.App.Views.PictureViewer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <!-- The scroll bar lies on black in every theme too, and would be dark in light mode. -->
+        <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#8BFFFFFF" />
+        <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#2BFFFFFF" />
+        <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#8BFFFFFF" />
+    </UserControl.Resources>
+    <!-- Over everything else on the screen, and Tab stays in it. A click beside the buttons and small pictures, or Esc, closes it. -->
+    <Grid KeyboardNavigation.TabNavigation="Cycle" Visibility="{Binding IsOpen, Converter={StaticResource VisibleWhen}}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Button x:Name="Backdrop"
+                Grid.RowSpan="3"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                AutomationProperties.Name="Close the picture"
+                Command="{Binding CloseCommand}"
+                FocusVisualStyle="{x:Null}"
+                IsVisibleChanged="OnOpenedOrClosed">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <!-- Dark enough that the pictures of the editor behind it do not mix with the small ones. -->
+                    <Border Background="#EB000000" />
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+        <Image Margin="72,32,72,16"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               IsHitTestVisible="False"
+               RenderOptions.BitmapScalingMode="HighQuality"
+               Source="{Binding Picture}"
+               Stretch="Uniform"
+               StretchDirection="DownOnly" />
+        <ui:Button Width="40"
+                   Height="40"
+                   Margin="16,0,0,0"
+                   Padding="0"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Center"
+                   AutomationProperties.Name="Previous picture"
+                   Command="{Binding PreviousCommand}"
+                   Icon="{ui:SymbolIcon ChevronLeft24}"
+                   ToolTip="Previous picture (Left arrow)"
+                   Visibility="{Binding CanBrowse, Converter={StaticResource VisibleWhen}}" />
+        <ui:Button Width="40"
+                   Height="40"
+                   Margin="0,0,16,0"
+                   Padding="0"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center"
+                   AutomationProperties.Name="Next picture"
+                   Command="{Binding NextCommand}"
+                   Icon="{ui:SymbolIcon ChevronRight24}"
+                   ToolTip="Next picture (Right arrow)"
+                   Visibility="{Binding CanBrowse, Converter={StaticResource VisibleWhen}}" />
+        <StackPanel Grid.Row="1"
+                    Margin="0,0,0,16"
+                    HorizontalAlignment="Center"
+                    Orientation="Horizontal">
+            <TextBlock VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="14"
+                       Foreground="White"
+                       Text="{Binding Caption}" />
+            <ui:Button Margin="16,0,0,0"
+                       Command="{Binding UseAsPortraitCommand}"
+                       Content="Use as portrait"
+                       Icon="{ui:SymbolIcon PersonCircle24}"
+                       Visibility="{Binding CanBrowse, Converter={StaticResource VisibleWhen}}" />
+            <ui:Button Margin="8,0,0,0"
+                       Click="OnSave"
+                       Content="Save as…"
+                       Icon="{ui:SymbolIcon Save24}"
+                       IsEnabled="{Binding HasSelection}"
+                       ToolTip="Save a copy that any program can open" />
+            <ui:Button Margin="8,0,0,0"
+                       Command="{Binding DeleteCommand}"
+                       Content="Delete"
+                       Icon="{ui:SymbolIcon Delete24}"
+                       ToolTip="Move this picture to the recycle bin" />
+        </StackPanel>
+        <ListBox x:Name="Strip"
+                 Grid.Row="2"
+                 Margin="16,0,16,16"
+                 HorizontalAlignment="Center"
+                 AutomationProperties.Name="All pictures"
+                 ItemsSource="{Binding Items}"
+                 PreviewMouseWheel="OnStripWheel"
+                 SelectedItem="{Binding Selected}"
+                 SelectionChanged="OnSelectionChanged"
+                 Visibility="{Binding CanBrowse, Converter={StaticResource VisibleWhen}}">
+            <ListBox.Template>
+                <ControlTemplate TargetType="ListBox">
+                    <!-- By pixels: whole pictures at a time would jump. -->
+                    <ScrollViewer x:Name="Scroller"
+                                  CanContentScroll="False"
+                                  Focusable="False"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <ItemsPresenter Margin="0,0,0,8" />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ListBox.Template>
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="Show this picture" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+                    <Setter Property="Margin" Value="4,0" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <!-- White and not the accent colour: it lies on black in every theme. -->
+                                <Border x:Name="Frame"
+                                        Width="64"
+                                        Height="64"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        BorderThickness="2"
+                                        CornerRadius="8">
+                                    <Border x:Name="Small"
+                                            Margin="2"
+                                            CornerRadius="4"
+                                            Opacity="0.6">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Small" Property="Opacity" Value="1" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Frame" Property="BorderBrush" Value="White" />
+                                        <Setter TargetName="Small" Property="Opacity" Value="1" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+    </Grid>
+</UserControl>

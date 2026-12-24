@@ -1,0 +1,7 @@
+# The files use LF. Without this, Git for Windows may turn them into CRLF on checkout.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.onnx binary
+*.gguf binary

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Backends.props" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Sarunio</AssemblyName>
+    <RootNamespace>Sarunio.App</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\sarunio.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- A debug build has a terminal, which shows the debug log; see Services\TerminalLog.cs. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.App.Tests" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="WPF-UI" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app icon, for the exe (ApplicationIcon above) and every window's Icon. Its sources are the SVGs next
+         to it; Assets\make-icon.py rebuilds it. -->
+    <Resource Include="Assets\sarunio.ico" />
+  </ItemGroup>
+
+</Project>

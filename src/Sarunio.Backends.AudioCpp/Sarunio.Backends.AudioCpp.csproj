@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- LibraryImport writes the calls into audiocpp.dll at build time. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.Core.Tests" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+  </ItemGroup>
+
+</Project>

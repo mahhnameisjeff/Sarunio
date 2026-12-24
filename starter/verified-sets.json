@@ -1,0 +1,505 @@
+{
+  "version": 1,
+  "sets": [
+    {
+      "name": "satyr-v0.1-4b-q8-0, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Satyr-V0.1-4B-Q8_0.gguf",
+        "sizeBytes": 4280404768
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 8 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 0.8 s (6.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 1.7 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "satyr-v0.1-4b-q8-0, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Satyr-V0.1-4B-Q8_0.gguf",
+        "sizeBytes": 4280404768
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 9 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.4 s of speech in 1.1 s (4.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 3.2 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "satyr-v0.1-4b-q8-0, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Satyr-V0.1-4B-Q8_0.gguf",
+        "sizeBytes": 4280404768
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 9 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 2.1 s (1.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 3.2 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-9b-q5-k-m, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-9B-Q5_K_M.gguf",
+        "sizeBytes": 6577841376
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 12 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (4.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.7 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-9b-q5-k-m, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Qwen3.5-9B-Q5_K_M.gguf",
+        "sizeBytes": 6577841376
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 10 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.3 s of speech in 1.1 s (4.1x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.6 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "rocinante-x-12b-v1b-q4-k-m, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Rocinante-X-12B-v1b-Q4_K_M.gguf",
+        "sizeBytes": 7477207328
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 13 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (4.6x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.6 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "rocinante-x-12b-v1b-q4-k-m, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Rocinante-X-12B-v1b-Q4_K_M.gguf",
+        "sizeBytes": 7477207328
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 15 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.4 s of speech in 2.4 s (1.8x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.7 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-9b-q5-k-m, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Qwen3.5-9B-Q5_K_M.gguf",
+        "sizeBytes": 6577841376
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 10 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 3.8 s (0.9x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.5 s on average",
+      "passed": false,
+      "problems": "Voice speed: 3.5 s of speech in 3.8 s (0.9x real time)"
+    },
+    {
+      "name": "rocinante-x-12b-v1b-q4-k-m, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Rocinante-X-12B-v1b-Q4_K_M.gguf",
+        "sizeBytes": 7477207328
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 10 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 5.0 s (0.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.8 s on average",
+      "passed": false,
+      "problems": "Voice speed: 3.5 s of speech in 5.0 s (0.7x real time)"
+    },
+    {
+      "name": "qwen3.5-9b-q8-0, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-9B-Q8_0.gguf",
+        "sizeBytes": 9527502048
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 12 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (5.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.5 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q8-0, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-4B-Q8_0.gguf",
+        "sizeBytes": 4482403488
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 8 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (5.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, whisper-small-q5-1, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "whisper-small-q5_1.bin",
+        "sizeBytes": 190085487
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 6 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (4.9x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.5 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-2b-q4-k-m, whisper-small-q5-1, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-2B-Q4_K_M.gguf",
+        "sizeBytes": 1280835840
+      },
+      "speechToText": {
+        "file": "whisper-small-q5_1.bin",
+        "sizeBytes": 190085487
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 6 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 0.9 s (5.1x real time); Answers: 4 of 4 answered in character, 1 ran on too long; Chat speed: first words after 0.2 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q8-0, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Qwen3.5-4B-Q8_0.gguf",
+        "sizeBytes": 4482403488
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 16 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight, and the gate stays open.\"; Voice speed: 5.0 s of speech in 1.2 s (4.2x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 10 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.0 s of speech in 1.1 s (3.6x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.3 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, whisper-small-q5-1, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "whisper-small-q5_1.bin",
+        "sizeBytes": 190085487
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 8 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.6 s of speech in 1.1 s (4.2x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.3 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-2b-q4-k-m, ggml-large-v3-turbo-q5-0, qwen3-tts-12hz-1.7b-customvoice-q8-0",
+      "chat": {
+        "file": "Qwen3.5-2B-Q4_K_M.gguf",
+        "sizeBytes": 1280835840
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        "sizeBytes": 2817055200
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 7 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 4.6 s of speech in 1.1 s (4.1x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.2 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q8-0, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Qwen3.5-4B-Q8_0.gguf",
+        "sizeBytes": 4482403488
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 17 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 2.0 s (1.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 9 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 2.0 s (1.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-2b-q4-k-m, ggml-large-v3-turbo-q5-0, voxcpm2-q8-0",
+      "chat": {
+        "file": "Qwen3.5-2B-Q4_K_M.gguf",
+        "sizeBytes": 1280835840
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "voxcpm2-q8_0.gguf",
+        "sizeBytes": 2955007488
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 9 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully. The guards change at midnight and the gate stays open.\"; Voice speed: 3.5 s of speech in 2.1 s (1.7x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Moods: 4 of 4 answers gave the voice a mood; Chat speed: first words after 0.2 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, ggml-large-v3-turbo-q5-0, kokoro-fp16",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "kokoro-fp16.onnx",
+        "sizeBytes": 163636560
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 8 s; the chat model keeps 8192 tokens; Hearing: 100 % of the words heard back: \"Listen carefully, the guards change at midnight and the gate stays open.\"; Voice speed: 4.8 s of speech in 1.0 s (5.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-9b-q5-k-m, ggml-large-v3-turbo-q5-0, lv-lv-aivars-medium",
+      "chat": {
+        "file": "Qwen3.5-9B-Q5_K_M.gguf",
+        "sizeBytes": 6577841376
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "lv_LV-aivars-medium.onnx",
+        "sizeBytes": 63511038
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 8 s; the chat model keeps 8192 tokens; Hearing: 65 % of the words heard back: \"Klausies uzmenīgi, sargi mainājas pusnaktī un ārti paliek vaļā. Šodien ir silta diena un mēs dzeram kafīra dārzā. Vakar! Mana māsa atbrauc no Rīgas avilcienu. Izgribētu pastāstīt tev vienu garu stāstu. cik uz to vīk nāksu mājās. Veikā nopirku maizi, pienu un sviestu. Bērns pilīs pagalnā pie vecā ozova. Dziemā šeit ir augsts un snieganīs katru dienu. Paldies man šī dziesmaņot patīk! Nākamajā nedēļā mēs brauksim uz jūru,\"; Voice speed: 29.9 s of speech in 1.7 s (18.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.7 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q8-0, ggml-large-v3-turbo-q5-0, lv-lv-aivars-medium",
+      "chat": {
+        "file": "Qwen3.5-4B-Q8_0.gguf",
+        "sizeBytes": 4482403488
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "lv_LV-aivars-medium.onnx",
+        "sizeBytes": 63511038
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 7 s; the chat model keeps 8192 tokens; Hearing: 62 % of the words heard back: \"Klausies uzmanīgi, sarģi mainās pusnaktī un vārti palik vaļā. Šodien ir silta diena un mēs dzeram kafija dārzā. Vakar mana mās atbrauc no Rīgasai vilcienu. Es gribētu pastāstīt tev vienu garsāstu. Cik uz turīt nāksimājās? Veikalā nopirku maizi, tienu un siesto. Dērni spēlējas pagalmā pie vecā vozola. Ziemā šiet ir augsts un snieg gan iz katru dienu. Paldies! Man šī ties man jūt patīk! Nākamajai nedēļā mēs braupsim uz jūru,\"; Voice speed: 29.5 s of speech in 1.6 s (18.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.4 s on average",
+      "passed": true,
+      "problems": ""
+    },
+    {
+      "name": "qwen3.5-4b-q4-k-m, ggml-large-v3-turbo-q5-0, lv-lv-aivars-medium",
+      "chat": {
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888
+      },
+      "speechToText": {
+        "file": "ggml-large-v3-turbo-q5_0.bin",
+        "sizeBytes": 574041195
+      },
+      "voice": {
+        "file": "lv_LV-aivars-medium.onnx",
+        "sizeBytes": 63511038
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 6 s; the chat model keeps 8192 tokens; Hearing: 59 % of the words heard back: \"Plausies uz manīģi sagimainās pūst naktī un vārti paliek vaļā. Šodien ir silta diena un mēs dzerām kafīdārzā. Vakar! Mano mās atveuc no Rīgas avilcienu. Es gribētu pastāstīt tev vienu garu stāsto. Cik uzstudīt? Nāks mājās! Veikalā nopirku maizi pienu un sviestu. Dēni spēlējis pagalmā pie vecā uzola. Dziemā šeit ir augsts un sniegandīs katru dienu, Paldies! Man šī dziesma jūt patīk. Nākamajā nedejā mēs broksim uz jūlu.\"; Voice speed: 29.8 s of speech in 1.7 s (18.0x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.4 s on average",
+      "passed": false,
+      "problems": "Hearing: 59 % of the words heard back: \"Plausies uz manīģi sagimainās pūst naktī un vārti paliek vaļā. Šodien ir silta diena un mēs dzerām kafīdārzā. Vakar! Mano mās atveuc no Rīgas avilcienu. Es gribētu pastāstīt tev vienu garu stāsto. Cik uzstudīt? Nāks mājās! Veikalā nopirku maizi pienu un sviestu. Dēni spēlējis pagalmā pie vecā uzola. Dziemā šeit ir augsts un sniegandīs katru dienu, Paldies! Man šī dziesma jūt patīk. Nākamajā nedejā mēs broksim uz jūlu.\""
+    },
+    {
+      "name": "qwen3.5-2b-q4-k-m, whisper-small-q5-1, lv-lv-aivars-medium",
+      "chat": {
+        "file": "Qwen3.5-2B-Q4_K_M.gguf",
+        "sizeBytes": 1280835840
+      },
+      "speechToText": {
+        "file": "whisper-small-q5_1.bin",
+        "sizeBytes": 190085487
+      },
+      "voice": {
+        "file": "lv_LV-aivars-medium.onnx",
+        "sizeBytes": 63511038
+      },
+      "verifiedOn": "2026-12-21",
+      "gpu": "AMD Radeon",
+      "results": "Memory: loaded in 4 s; the chat model keeps 8192 tokens; Hearing: 29 % of the words heard back: \"Vauzes uz manīgi savidi mājā nāspūs naktī un vārt paliek valjā. Šudien ir silta dienu un mēs zerem, ka bija dārza. Vakar manam ās atbraucam arī gisa bilt cienu. Es divēt pastāstīt tev vienu garstāstu. Cik uz turī, Nāci mājas! Viņa kalanu aprikumāja izipienu un svestu. Bēn, spīlēs pagalmā tīvēc ar uzvola. Zema šēt ir augsts un sniegandīs katru dejenu. Paldies manši desmadījot patīk. Nākamajā nedēļāmies brauksim uz jūu!\"; Voice speed: 27.7 s of speech in 1.6 s (17.5x real time); Answers: 4 of 4 answered in character, 0 ran on too long; Chat speed: first words after 0.3 s on average",
+      "passed": false,
+      "problems": "Hearing: 29 % of the words heard back: \"Vauzes uz manīgi savidi mājā nāspūs naktī un vārt paliek valjā. Šudien ir silta dienu un mēs zerem, ka bija dārza. Vakar manam ās atbraucam arī gisa bilt cienu. Es divēt pastāstīt tev vienu garstāstu. Cik uz turī, Nāci mājas! Viņa kalanu aprikumāja izipienu un svestu. Bēn, spīlēs pagalmā tīvēc ar uzvola. Zema šēt ir augsts un sniegandīs katru dejenu. Paldies manši desmadījot patīk. Nākamajā nedēļāmies brauksim uz jūu!\""
+    }
+  ]
+}

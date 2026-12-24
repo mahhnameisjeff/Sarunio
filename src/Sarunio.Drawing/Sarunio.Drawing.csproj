@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A program of its own that draws with stable-diffusion.cpp. That library ends its whole process on some problems, and gives
+    the graphics memory back for certain only when the process ends. The app starts this program and talks to it through pipes;
+    see DrawingProcess in Sarunio.Backends.StableDiffusion.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>sarunio-drawing</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>

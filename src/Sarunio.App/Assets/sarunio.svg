@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Sarunio app icon: a speech bubble with a friendly face. Drawn on a 32-unit grid, scaled x8.
+       Used for the 32 px and larger icon frames; sarunio-16/20/24.svg are hand-tuned small sizes. -->
+  <defs>
+    <linearGradient id="fill" gradientUnits="userSpaceOnUse" x1="16" y1="24" x2="240" y2="232">
+      <stop offset="0" stop-color="#12A594"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <!-- bubble, and its tail at the bottom left (same winding, so they join) -->
+  <path fill="url(#fill)" d="M72 24 H184 A56 56 0 0 1 240 80 V144 A56 56 0 0 1 184 200 H72 A56 56 0 0 1 16 144 V80 A56 56 0 0 1 72 24 Z M128 192 L52 239 Q39 246 42 232 L56 176 Z"/>
+  <!-- face -->
+  <circle cx="96" cy="96" r="17" fill="#FFFFFF"/>
+  <circle cx="160" cy="96" r="17" fill="#FFFFFF"/>
+  <path d="M84 140 Q128 180 172 140" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/>
+</svg>

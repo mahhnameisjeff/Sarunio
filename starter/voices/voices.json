@@ -1,0 +1,27 @@
+{
+  "language": "en",
+  "samples": [
+    { "id": "narrator", "name": "Narrator", "gender": "Male", "description": "A man in his forties, calm, warm and low voice, an even storyteller", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "woman", "name": "Woman", "gender": "Female", "description": "A woman in her thirties, clear, warm and friendly voice", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "man", "name": "Man", "gender": "Male", "description": "A man in his thirties, low male voice, clear and friendly, speaking calmly", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "young-woman", "name": "Young woman", "gender": "Female", "description": "A young woman in her early twenties, bright, light and lively voice", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "young-man", "name": "Young man", "gender": "Male", "description": "A young man of about twenty, light male voice, relaxed and curious, speaking calmly", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "low-woman", "name": "Woman with a low voice", "gender": "Female", "description": "A woman in her forties, low, smoky and self-assured voice, calm", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "rough-man", "name": "Man with a rough voice", "gender": "Male", "description": "A big man in his fifties, deep, rough and gravelly male voice, calm", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "old-woman", "name": "Old woman", "gender": "Female", "description": "An old woman of about seventy, thin, gentle and slightly trembling voice", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." },
+    { "id": "old-man", "name": "Old man", "gender": "Male", "description": "An old man of about seventy-five, slow, dry and wise voice", "text": "Well, look who finally walked in. Sit down, the night is long, and I have a story you will want to hear." }
+  ],
+  "known": {
+    "qwen3_tts": [
+      { "id": "ryan", "name": "Ryan", "language": "en-US", "gender": "Male" },
+      { "id": "aiden", "name": "Aiden", "language": "en-US", "gender": "Male" },
+      { "id": "serena", "name": "Serena", "language": "zh-CN", "gender": "Female" },
+      { "id": "vivian", "name": "Vivian", "language": "zh-CN", "gender": "Female" },
+      { "id": "uncle_fu", "name": "Uncle Fu", "language": "zh-CN", "gender": "Male" },
+      { "id": "dylan", "name": "Dylan", "language": "zh-CN", "gender": "Male" },
+      { "id": "eric", "name": "Eric", "language": "zh-CN", "gender": "Male" },
+      { "id": "ono_anna", "name": "Ono Anna", "language": "ja-JP", "gender": "Female" },
+      { "id": "sohee", "name": "Sohee", "language": "ko-KR", "gender": "Female" }
+    ]
+  }
+}

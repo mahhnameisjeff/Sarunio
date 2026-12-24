@@ -1,0 +1,50 @@
+<UserControl x:Class="Sarunio.App.Controls.NoteBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             x:Name="Root"
+             Focusable="False">
+    <Border Padding="16,8,8,8"
+            Background="{DynamicResource SarunioSurfaceBrush}"
+            BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource SarunioSurfaceCornerRadius}">
+        <DockPanel>
+            <ui:SymbolIcon Margin="0,0,16,0"
+                           VerticalAlignment="Center"
+                           DockPanel.Dock="Left"
+                           FontSize="24"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Symbol="{Binding Symbol, ElementName=Root}" />
+            <ui:Button Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Appearance="Transparent"
+                       AutomationProperties.Name="Close this note"
+                       Command="{Binding CloseCommand, ElementName=Root}"
+                       DockPanel.Dock="Right"
+                       Icon="{ui:SymbolIcon Dismiss24}"
+                       ToolTip="Close" />
+            <ui:Button Margin="16,0,0,0"
+                       VerticalAlignment="Center"
+                       Click="OnFollow"
+                       Content="{Binding ButtonText, ElementName=Root}"
+                       DockPanel.Dock="Right">
+                <ui:Button.Style>
+                    <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ButtonText, ElementName=Root}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:Button.Style>
+            </ui:Button>
+            <TextBlock VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Text, ElementName=Root}"
+                       TextWrapping="Wrap" />
+        </DockPanel>
+    </Border>
+</UserControl>

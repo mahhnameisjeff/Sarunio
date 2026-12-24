@@ -1,0 +1,120 @@
+<UserControl x:Class="Sarunio.App.Controls.TalkButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conversation="clr-namespace:Sarunio.Core.Conversation;assembly=Sarunio.Core"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             x:Name="Root"
+             Width="96"
+             Height="96"
+             AutomationProperties.Name="Hold to talk"
+             Cursor="Hand"
+             Focusable="True"
+             FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}">
+    <UserControl.Resources>
+        <Style x:Key="Bar" TargetType="Rectangle">
+            <Setter Property="Width" Value="4" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Margin" Value="1.5,0" />
+            <Setter Property="RadiusX" Value="2" />
+            <Setter Property="RadiusY" Value="2" />
+            <Setter Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsEnabled, ElementName=Root}" Value="False">
+                        <Setter Property="Opacity" Value="0.4" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
+        <!-- Soft light behind the button: follows the voice, breathes while thinking. -->
+        <Ellipse x:Name="Glow"
+                 Width="72"
+                 Height="72"
+                 Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                 IsHitTestVisible="False"
+                 Opacity="0"
+                 RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Effect>
+                <BlurEffect Radius="20" KernelType="Gaussian" />
+            </Ellipse.Effect>
+            <Ellipse.RenderTransform>
+                <ScaleTransform x:Name="GlowScale" />
+            </Ellipse.RenderTransform>
+        </Ellipse>
+        <!-- A thin ring around the button: the mark of the app, as the outline of the bubble in its icon. -->
+        <Ellipse Width="86"
+                 Height="86"
+                 IsHitTestVisible="False"
+                 Stroke="{DynamicResource AccentFillColorDefaultBrush}"
+                 StrokeThickness="1.5">
+            <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                    <Setter Property="Opacity" Value="0.3" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding State, ElementName=Root}" Value="{x:Static conversation:ConversationState.Listening}">
+                            <Setter Property="Opacity" Value="0.7" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State, ElementName=Root}" Value="{x:Static conversation:ConversationState.Speaking}">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Ellipse.Style>
+        </Ellipse>
+        <!-- At rest a wash of the accent with an accent outline; filled with the accent while listening or speaking. -->
+        <Ellipse x:Name="Face" Width="72" Height="72">
+            <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                    <Setter Property="Fill" Value="{DynamicResource SarunioAccentTintBrush}" />
+                    <Setter Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <Setter Property="StrokeThickness" Value="1.5" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, ElementName=Root}" Value="True">
+                            <Setter Property="Fill" Value="{DynamicResource SarunioAccentTintStrongBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State, ElementName=Root}" Value="{x:Static conversation:ConversationState.Listening}">
+                            <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter Property="StrokeThickness" Value="0" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State, ElementName=Root}" Value="{x:Static conversation:ConversationState.Speaking}">
+                            <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter Property="StrokeThickness" Value="0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Ellipse.Style>
+        </Ellipse>
+        <ui:SymbolIcon x:Name="Mic"
+                       FontSize="28"
+                       IsHitTestVisible="False"
+                       Symbol="Mic24">
+            <ui:SymbolIcon.Style>
+                <Style TargetType="ui:SymbolIcon">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding State, ElementName=Root}" Value="{x:Static conversation:ConversationState.Listening}">
+                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:SymbolIcon.Style>
+        </ui:SymbolIcon>
+        <StackPanel x:Name="Wave"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False"
+                    Orientation="Horizontal"
+                    Visibility="Collapsed">
+            <Rectangle Style="{StaticResource Bar}" />
+            <Rectangle Style="{StaticResource Bar}" />
+            <Rectangle Style="{StaticResource Bar}" />
+            <Rectangle Style="{StaticResource Bar}" />
+            <Rectangle Style="{StaticResource Bar}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

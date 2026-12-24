@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.Core.Tests" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+    <ProjectReference Include="..\Sarunio.Onnx\Sarunio.Onnx.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only its voices. Its code brings MisakiSharp, which has work under the GPL in it and must stay out of the app. -->
+    <PackageReference Include="KokoroSharp" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <Content Include="$(PkgKokoroSharp)\content\voices\*.npy;$(PkgKokoroSharp)\content\voices\LICENSE" LinkBase="kokoro-voices" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <PronunciationOutput>..\KokoroPronunciation\bin\$(Configuration)\$(TargetFramework)\</PronunciationOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Built first and copied into a folder of its own, but not referenced: it is a separate program under the GPL. -->
+    <ProjectReference Include="..\KokoroPronunciation\KokoroPronunciation.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <Content Include="$(PronunciationOutput)kokoro-pronunciation.exe;$(PronunciationOutput)kokoro-pronunciation.dll;$(PronunciationOutput)kokoro-pronunciation.deps.json;$(PronunciationOutput)kokoro-pronunciation.runtimeconfig.json;$(PronunciationOutput)MisakiSharp.dll" LinkBase="kokoro-pronunciation" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

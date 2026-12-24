@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- Imported by every host. BackendRegistry.Discover finds the copied assemblies, so a new backend
+       project is picked up without editing the Cli or the app. -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Sarunio.Backends.*\*.csproj" />
+  </ItemGroup>
+
+</Project>

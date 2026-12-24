@@ -1,0 +1,31 @@
+<UserControl x:Class="Sarunio.App.Controls.EmptyState"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             x:Name="Root"
+             Focusable="False">
+    <!-- Text colours: set Foreground with DynamicResource, not ui:TextBlock.Appearance, which looks its brush up
+         once and keeps the old colour when Windows switches theme. The secondary brush is semi-transparent and
+         WPF draws it at only 3:1 contrast in the light theme, so readable text uses the primary brush. -->
+    <StackPanel MaxWidth="400" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- The icon sits in a circle of honey, so an empty screen is warm and not bare. -->
+        <Grid Width="96" Height="96" HorizontalAlignment="Center">
+            <Ellipse Fill="{DynamicResource SarunioHoneyFillBrush}" Stroke="{DynamicResource SarunioBubbleStrokeBrush}" StrokeThickness="1" />
+            <ui:SymbolIcon Symbol="{Binding Symbol, ElementName=Root}"
+                           FontSize="40"
+                           Foreground="{DynamicResource SarunioHoneyTextBrush}" />
+        </Grid>
+        <ui:TextBlock Margin="0,16,0,0"
+                      HorizontalAlignment="Center"
+                      FontTypography="Subtitle"
+                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                      Text="{Binding Title, ElementName=Root}" />
+        <ui:TextBlock Margin="0,8,0,0"
+                      HorizontalAlignment="Center"
+                      FontTypography="Body"
+                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                      Text="{Binding Message, ElementName=Root}"
+                      TextAlignment="Center"
+                      TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

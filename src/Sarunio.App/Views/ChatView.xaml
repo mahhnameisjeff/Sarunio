@@ -1,0 +1,990 @@
+<Page x:Class="Sarunio.App.Views.ChatView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="clr-namespace:Sarunio.App.Controls"
+      xmlns:services="clr-namespace:Sarunio.App.Services"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:views="clr-namespace:Sarunio.App.Views"
+      ScrollViewer.CanContentScroll="False">
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <Style x:Key="Bubble" TargetType="Border">
+            <Setter Property="MaxWidth" Value="560" />
+            <Setter Property="Margin" Value="0,4" />
+            <Setter Property="Padding" Value="16,8" />
+            <!-- Round, with one small corner on the side of who said it: theirs on paper, yours in a wash of the accent. -->
+            <Setter Property="CornerRadius" Value="{StaticResource SarunioBubbleCharacterCornerRadius}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background" Value="{DynamicResource SarunioBubbleCharacterBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SarunioBubbleStrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUser}" Value="True">
+                    <Setter Property="HorizontalAlignment" Value="Right" />
+                    <Setter Property="CornerRadius" Value="{StaticResource SarunioBubbleUserCornerRadius}" />
+                    <Setter Property="Background" Value="{DynamicResource SarunioBubbleUserBrush}" />
+                    <!-- Room for the pencil beside it. -->
+                    <Setter Property="Margin" Value="40,4,0,4" />
+                </DataTrigger>
+                <!-- Not part of the conversation. -->
+                <!-- A picture fills its bubble. -->
+                <DataTrigger Binding="{Binding IsPicture}" Value="True">
+                    <Setter Property="Padding" Value="4" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Page}}" Value="True">
+                    <Setter Property="Margin" Value="0,2" />
+                    <Setter Property="Padding" Value="12,4" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Page}}" Value="True" />
+                        <Condition Binding="{Binding IsUser}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Margin" Value="40,2,0,2" />
+                </MultiDataTrigger>
+                <!-- Nobody said it, so it stands between the messages of the two. -->
+                <DataTrigger Binding="{Binding IsHappening}" Value="True">
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="Margin" Value="40,4" />
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="ToolTip" Value="What happens: you told it, and did not say it" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsAside}" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="ToolTip" Value="Direction: tells the character how to play, and is not part of the conversation" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- In a button beside the box for typing that is on for one message. -->
+        <Style x:Key="ToggleIcon" TargetType="ui:SymbolIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- An icon alone, and with its word beside it where the window is wide enough. The word is in Tag. -->
+        <Style x:Key="WordyButton" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsWide, RelativeSource={RelativeSource AncestorType=views:ChatView}}" Value="True">
+                    <Setter Property="Width" Value="Auto" />
+                    <Setter Property="Padding" Value="12,0" />
+                    <Setter Property="Content" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+    <Grid Margin="24,16,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding CharacterName}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <ui:Button Height="40"
+                       Margin="16,0,0,0"
+                       VerticalAlignment="Center"
+                       AutomationProperties.Name="Start over"
+                       Command="{Binding StartOverCommand}"
+                       DockPanel.Dock="Right"
+                       Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
+                       ToolTip="Start over: leave this conversation and begin a new one (Ctrl+R)"
+                       Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}">
+                <ui:Button.Style>
+                    <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                        <Setter Property="Content" Value="Start over" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=views:ChatView}}" Value="True">
+                                <Setter Property="Content" Value="{x:Null}" />
+                                <Setter Property="Width" Value="40" />
+                                <Setter Property="Padding" Value="0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:Button.Style>
+            </ui:Button>
+            <ui:Button Width="40"
+                       Height="40"
+                       Margin="16,0,-8,0"
+                       Padding="0"
+                       VerticalAlignment="Center"
+                       AutomationProperties.Name="Past conversations"
+                       Click="OnOpenPastConversations"
+                       DockPanel.Dock="Right"
+                       Icon="{ui:SymbolIcon History24}"
+                       ToolTip="Past conversations" />
+            <ui:Button Margin="16,0,-8,0"
+                       Style="{StaticResource WordyButton}"
+                       Tag="Draw"
+                       AutomationProperties.Name="Draw a picture"
+                       Command="{Binding ComposePictureCommand}"
+                       DockPanel.Dock="Right"
+                       Icon="{ui:SymbolIcon PaintBrush24}"
+                       ToolTip="Draw a picture of what is happening now, or of something else"
+                       Visibility="{Binding CanDrawHere, Converter={StaticResource VisibleWhen}}" />
+            <ui:Button Width="40"
+                       Height="40"
+                       Margin="16,0,-8,0"
+                       Padding="0"
+                       VerticalAlignment="Center"
+                       AutomationProperties.Name="Small window"
+                       Click="OnOpenSmallWindow"
+                       DockPanel.Dock="Right"
+                       Icon="{ui:SymbolIcon PictureInPicture24}"
+                       ToolTip="Small window that stays in front of other apps, for talking while you play" />
+            <!-- Everybody in a scene, a little over each other. -->
+            <ItemsControl AutomationProperties.Name="Who is here"
+                          DockPanel.Dock="Left"
+                          Focusable="False"
+                          ItemsSource="{Binding Speakers}"
+                          Visibility="{Binding IsScene, Converter={StaticResource VisibleWhen}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:Portrait Width="40"
+                                           Height="40"
+                                           Margin="0,0,-12,0"
+                                           AutomationProperties.Name="{Binding Name}"
+                                           Initial="{Binding Initial}"
+                                           Source="{Binding Portrait}"
+                                           ToolTip="{Binding Name}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button AutomationProperties.Name="Show the picture large"
+                    Command="{Binding OpenPortraitCommand}"
+                    Cursor="Hand"
+                    ToolTip="Show the picture large">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsScene}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <!-- Only the round picture: the usual look puts a grey square behind it. -->
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Button.Template>
+                <controls:Portrait Width="{Binding PortraitSize}"
+                                   Height="{Binding PortraitSize}"
+                                   AutomationProperties.Name="{Binding CharacterName}"
+                                   Initial="{Binding Initial}"
+                                   Source="{Binding Portrait}" />
+            </Button>
+            <!-- When there is little room, the name gets narrower, and no button is cut off. -->
+            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox Height="40"
+                      MaxWidth="320"
+                      VerticalAlignment="Center"
+                      AutomationProperties.Name="Who you talk to"
+                      DisplayMemberPath="Name"
+                      FontSize="16"
+                      FontWeight="SemiBold"
+                      ItemsSource="{Binding Characters}"
+                      SelectedValue="{Binding CharacterId}"
+                      SelectedValuePath="Id"
+                      ToolTip="Talk to someone else">
+                <ComboBox.Style>
+                    <Style BasedOn="{StaticResource {x:Type ComboBox}}" TargetType="ComboBox">
+                        <Setter Property="MinWidth" Value="160" />
+                        <Setter Property="Margin" Value="16,0,0,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=views:ChatView}}" Value="True">
+                                <Setter Property="MinWidth" Value="0" />
+                                <Setter Property="Margin" Value="8,0,0,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ComboBox.Style>
+            </ComboBox>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <ui:Button Width="40"
+                       Height="40"
+                       Margin="8,0,0,0"
+                       Padding="0"
+                       VerticalAlignment="Center"
+                       AutomationProperties.Name="{Binding EditHint}"
+                       Click="OnEditCharacter"
+                       Icon="{ui:SymbolIcon Edit24}"
+                       ToolTip="{Binding EditHint}" />
+            <ui:Button Margin="8,0,0,0"
+                       Style="{StaticResource WordyButton}"
+                       Tag="Scene"
+                       AutomationProperties.Name="New scene"
+                       Command="{Binding NewSceneCommand}"
+                       Icon="{ui:SymbolIcon PeopleAdd24}"
+                       ToolTip="New scene: talk with several characters at once"
+                       Visibility="{Binding CanMakeScene, Converter={StaticResource VisibleWhen}}" />
+            <ToggleButton Width="40"
+                          Height="40"
+                          Margin="8,0,0,0"
+                          Padding="0"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="Narration"
+                          IsChecked="{Binding Narrates}"
+                          ToolTip="Narration: also describes what they do. It is shown, but not spoken.">
+                <ui:SymbolIcon Symbol="BookOpen24">
+                    <ui:SymbolIcon.Style>
+                        <Style TargetType="ui:SymbolIcon">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Narrates}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:SymbolIcon.Style>
+                </ui:SymbolIcon>
+            </ToggleButton>
+            </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <StackPanel Grid.Row="1">
+            <controls:MessageBar Title="{Binding ErrorTitle}"
+                        Margin="0,16,0,0"
+                        IsClosable="False"
+                        IsOpen="{Binding HasError, Mode=OneWay}"
+                        Message="{Binding Error}"
+                        Severity="Error" />
+            <controls:NoteBar Margin="0,16,0,0"
+                              ButtonText="{Binding NewsButton}"
+                              CloseCommand="{Binding CloseNewsCommand}"
+                              Followed="OnFollowNews"
+                              Text="{Binding News.Text}"
+                              Visibility="{Binding HasNews, Converter={StaticResource VisibleWhen}}" />
+            <controls:NoteBar Margin="0,16,0,0"
+                              ButtonText="Show recovery key"
+                              CloseCommand="{Binding CloseKeyNoteCommand}"
+                              Followed="OnShowRecoveryKey"
+                              Symbol="Key24"
+                              Text="Your files are protected. Write down your recovery key, or they may be lost when something happens to this PC."
+                              Visibility="{Binding HasKeyNote, Converter={StaticResource VisibleWhen}}" />
+            <controls:MessageBar Title="Good to know"
+                        Margin="0,16,0,0"
+                        IsClosable="True"
+                        IsOpen="{Binding HasAdvice, Mode=TwoWay}"
+                        Message="{Binding Advice}"
+                        Severity="Informational" />
+            <controls:MessageBar Title="The picture could not be drawn"
+                        Margin="0,16,0,0"
+                        IsClosable="True"
+                        IsOpen="{Binding HasPictureProblem, Mode=TwoWay}"
+                        Message="{Binding PictureProblem}"
+                        Severity="Warning" />
+            <controls:MessageBar Title="It could not be kept in mind"
+                        Margin="0,16,0,0"
+                        IsClosable="True"
+                        IsOpen="{Binding HasRememberProblem, Mode=TwoWay}"
+                        Message="{Binding RememberProblem}"
+                        Severity="Warning" />
+            <Border Margin="0,16,0,0"
+                    Padding="16"
+                    Background="{DynamicResource SarunioSurfaceBrush}"
+                    BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource SarunioSurfaceCornerRadius}"
+                    Visibility="{Binding IsRemembering, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Text="Remember this" />
+                    <TextBlock Margin="0,4,0,8"
+                               AutomationProperties.LiveSetting="Polite"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="{Binding RememberHint}"
+                               TextWrapping="Wrap" />
+                    <DockPanel>
+                        <ui:Button Margin="8,0,0,0"
+                                   VerticalAlignment="Top"
+                                   Command="{Binding CancelRememberCommand}"
+                                   Content="Cancel"
+                                   DockPanel.Dock="Right" />
+                        <ui:Button Margin="8,0,0,0"
+                                   VerticalAlignment="Top"
+                                   Appearance="Primary"
+                                   Command="{Binding KeepInMindCommand}"
+                                   Content="Remember"
+                                   DockPanel.Dock="Right"
+                                   Icon="{ui:SymbolIcon Pin24}" />
+                        <ui:TextBox x:Name="RememberBox"
+                                    AutomationProperties.Name="What the character should remember"
+                                    KeyDown="OnRememberKeyDown"
+                                    MaxLength="300"
+                                    Text="{Binding ToRemember, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="Wrap" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Margin="0,16,0,0"
+                    Padding="16"
+                    Background="{DynamicResource SarunioSurfaceBrush}"
+                    BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource SarunioSurfaceCornerRadius}"
+                    Visibility="{Binding IsEditingScene, Converter={StaticResource VisibleWhen}}">
+                <StackPanel x:Name="ScenePanel">
+                    <TextBlock FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Text="{Binding SceneTitle}" />
+                    <TextBlock Margin="0,4,0,8"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Choose two to four characters. Whoever you call by name answers; otherwise they take turns. Each of them remembers what you say here, also when you talk alone."
+                               TextWrapping="Wrap" />
+                    <ItemsControl Margin="0,0,0,8"
+                                  AutomationProperties.Name="Who is in the scene"
+                                  Focusable="False"
+                                  ItemsSource="{Binding SceneMembers}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox MinWidth="120"
+                                          Margin="0,0,16,0"
+                                          AutomationProperties.Name="{Binding Name}"
+                                          Content="{Binding Name}"
+                                          IsChecked="{Binding IsThere}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:TextBox MinHeight="64"
+                                MaxHeight="160"
+                                AcceptsReturn="True"
+                                AutomationProperties.Name="What is happening"
+                                MaxLength="2000"
+                                PlaceholderText="What is happening? For example: a stormy evening in the bookshop"
+                                Text="{Binding SceneSetting, UpdateSourceTrigger=PropertyChanged}"
+                                TextWrapping="Wrap"
+                                VerticalScrollBarVisibility="Auto" />
+                    <TextBlock Margin="0,8,0,0"
+                               AutomationProperties.LiveSetting="Assertive"
+                               FontSize="12"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                               Text="{Binding SceneProblem}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasSceneProblem, Converter={StaticResource VisibleWhen}}" />
+                    <DockPanel Margin="0,8,0,0">
+                        <ui:Button Margin="8,0,0,0"
+                                   Command="{Binding CancelSceneCommand}"
+                                   Content="Cancel"
+                                   DockPanel.Dock="Right" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Command="{Binding DeleteSceneCommand}"
+                                   Content="Delete"
+                                   DockPanel.Dock="Right"
+                                   Icon="{ui:SymbolIcon Delete24}"
+                                   Visibility="{Binding IsKnownScene, Converter={StaticResource VisibleWhen}}" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Appearance="Primary"
+                                   Command="{Binding SaveSceneCommand}"
+                                   Content="{Binding SceneButton}"
+                                   DockPanel.Dock="Right"
+                                   Icon="{ui:SymbolIcon ChatMultiple24}" />
+                        <ui:TextBox AutomationProperties.Name="Name of the scene"
+                                    MaxLength="60"
+                                    PlaceholderText="Name of the scene, if you like"
+                                    Text="{Binding SceneName, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Margin="0,16,0,0"
+                    Padding="16"
+                    Background="{DynamicResource SarunioSurfaceBrush}"
+                    BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource SarunioSurfaceCornerRadius}"
+                    Visibility="{Binding IsComposingPicture, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Text="Draw a picture" />
+                    <!-- No GroupName: it would join these with the ones of a chat screen that was left, and they would switch each other without an end. -->
+                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                        <RadioButton Margin="0,0,24,0"
+                                     Content="This moment"
+                                     IsChecked="{Binding PictureIsOfMoment}" />
+                        <RadioButton Content="Something else"
+                                     IsChecked="{Binding PictureIsOther}" />
+                    </StackPanel>
+                    <TextBlock Margin="0,8,0,8"
+                               AutomationProperties.LiveSetting="Polite"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="{Binding PictureHint}"
+                               TextWrapping="Wrap" />
+                    <!-- The box of a WPF UI check box starts 11 pixels in; the choices above it do not. -->
+                    <CheckBox Margin="-11,0,0,8"
+                              Content="Keep the face from the portrait"
+                              IsChecked="{Binding PictureKeepsFace}"
+                              ToolTip="The character looks as in the portrait. Some image models can do this only in close-ups." />
+                    <CheckBox Margin="-11,0,0,8"
+                              Content="The character knows that you took a picture"
+                              IsChecked="{Binding PictureIsNoticed}"
+                              ToolTip="What is in the picture it knows only after you show it."
+                              Visibility="{Binding PictureIsOfMoment, Converter={StaticResource VisibleWhen}}" />
+                    <StackPanel Visibility="{Binding PictureIsOther, Converter={StaticResource VisibleWhen}}">
+                        <CheckBox Margin="-11,0,0,8"
+                                  Content="Use exactly my words"
+                                  IsChecked="{Binding PictureUsesExactWords}"
+                                  ToolTip="For descriptions written for an image model. Nothing is added to them."
+                                  Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                    </StackPanel>
+                    <DockPanel>
+                        <ui:Button Margin="8,0,0,0"
+                                   Command="{Binding CancelPictureCommand}"
+                                   Content="Cancel"
+                                   DockPanel.Dock="Right" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Appearance="Primary"
+                                   Command="{Binding DrawPictureCommand}"
+                                   Content="Draw"
+                                   DockPanel.Dock="Right"
+                                   Icon="{ui:SymbolIcon PaintBrush24}" />
+                        <ui:TextBox x:Name="WishesBox"
+                                    AutomationProperties.Name="Wishes for the picture"
+                                    KeyDown="OnWishesKeyDown"
+                                    MaxLength="{Binding LongestWishes}"
+                                    PlaceholderText="{Binding PictureExample}"
+                                    Text="{Binding PictureWishes, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Margin="0,16,0,0"
+                    Padding="16,12"
+                    Background="{DynamicResource SarunioSurfaceBrush}"
+                    BorderBrush="{DynamicResource SarunioBubbleStrokeBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource SarunioSurfaceCornerRadius}"
+                    Visibility="{Binding IsDrawing, Converter={StaticResource VisibleWhen}}">
+                <DockPanel>
+                    <ui:Button Margin="16,0,0,0"
+                               VerticalAlignment="Center"
+                               Command="{Binding CancelPictureCommand}"
+                               Content="Stop"
+                               DockPanel.Dock="Right" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock AutomationProperties.LiveSetting="Polite"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   Text="{Binding DrawingStatus}"
+                                   TextWrapping="Wrap" />
+                        <ProgressBar Margin="0,8,0,0"
+                                     Maximum="1"
+                                     Value="{Binding DrawingProgress, Mode=OneWay}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <controls:MessageBar Title="No microphone"
+                        Margin="0,16,0,0"
+                        IsClosable="False"
+                        IsOpen="{Binding HasHint, Mode=OneWay}"
+                        Message="{Binding Hint}"
+                        Severity="Warning" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Transcript"
+                      Grid.Row="2"
+                      Margin="0,16"
+                      Focusable="False"
+                      VerticalScrollBarVisibility="Auto">
+            <ItemsControl MaxWidth="800"
+                          Margin="0,0,16,0"
+                          AutomationProperties.Name="Conversation"
+                          Focusable="False"
+                          ItemsSource="{Binding Messages}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Bubble}">
+                            <Grid>
+                                <StackPanel>
+                                    <StackPanel Margin="-4,0,0,4"
+                                                Orientation="Horizontal"
+                                                Visibility="{Binding HasSpeaker, Converter={StaticResource VisibleWhen}}">
+                                        <Viewbox Width="24" Height="24">
+                                            <controls:Portrait Width="48"
+                                                               Height="48"
+                                                               Initial="{Binding Speaker.Initial}"
+                                                               Source="{Binding Speaker.Portrait}" />
+                                        </Viewbox>
+                                        <TextBlock Margin="8,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                                   Text="{Binding Speaker.Name}" />
+                                    </StackPanel>
+                                    <controls:MessageText LineHeight="{Binding DataContext.MessageLineHeight, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                          Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                          Text="{Binding Text}"
+                                                          TextSize="{Binding DataContext.MessageFontSize, RelativeSource={RelativeSource AncestorType=Page}}">
+                                        <controls:MessageText.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Command="{Binding CopyCommand}" Header="Copy" />
+                                                <MenuItem Command="{Binding PlacementTarget.Tag.EditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Change what you said"
+                                                          Visibility="{Binding CanEdit, Converter={StaticResource VisibleWhen}}" />
+                                                <MenuItem Command="{Binding PlacementTarget.Tag.RememberCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Remember this"
+                                                          Visibility="{Binding CanRemember, Converter={StaticResource VisibleWhen}}" />
+                                            </ContextMenu>
+                                        </controls:MessageText.ContextMenu>
+                                        <controls:MessageText.Style>
+                                            <Style TargetType="controls:MessageText">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.ShowsTimes, RelativeSource={RelativeSource AncestorType=Page}}" Value="True">
+                                                        <Setter Property="SpokenTime" Value="{Binding Time}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsPicture}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </controls:MessageText.Style>
+                                    </controls:MessageText>
+                                    <Button AutomationProperties.Name="A picture. Show it large"
+                                            Command="{Binding DataContext.OpenPictureCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding}"
+                                            Cursor="Hand"
+                                            ToolTip="Show it large"
+                                            Visibility="{Binding IsPicture, Converter={StaticResource VisibleWhen}}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <ContentPresenter />
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <!-- In its own shape: a wide scene must not be cut to a square. -->
+                                        <Image MaxWidth="480"
+                                               MaxHeight="400"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Source="{Binding Picture}"
+                                               Stretch="Uniform" />
+                                    </Button>
+                                    <ui:Button Margin="0,8,0,0"
+                                               Command="{Binding DataContext.ShowToCharacterCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               Content="Show it to the character"
+                                               Icon="{ui:SymbolIcon Eye24}"
+                                               ToolTip="The character has not seen this picture. From your next words on it knows what is in it."
+                                               Visibility="{Binding IsUnseen, Converter={StaticResource VisibleWhen}}" />
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock Margin="4,2,0,0"
+                                                   VerticalAlignment="Bottom"
+                                                   AutomationProperties.LiveSetting="Polite"
+                                                   DockPanel.Dock="Left"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding RememberedText}"
+                                                   Visibility="{Binding IsRemembered, Converter={StaticResource VisibleWhen}}" />
+                                    <TextBlock Margin="8,2,0,0"
+                                                   VerticalAlignment="Bottom"
+                                                   DockPanel.Dock="Right"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding Time}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding DataContext.ShowsTimes, RelativeSource={RelativeSource AncestorType=Page}}" Value="True" />
+                                                                <Condition Binding="{Binding HasTime}" Value="True" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </StackPanel>
+                                <!-- Beside the bubble, so that no message gets taller for it. Seen on pointing at the message, and reached with Tab. -->
+                                <ui:Button Margin="-48,0,0,0"
+                                           Padding="4"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"
+                                           AutomationProperties.Name="Change what you said"
+                                           Appearance="Transparent"
+                                           BorderThickness="0"
+                                           Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}"
+                                           Icon="{ui:SymbolIcon Edit16}"
+                                           ToolTip="Change what you said, and send it again">
+                                    <ui:Button.Style>
+                                        <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                                            <Setter Property="Opacity" Value="0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CanEdit}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding DataContext.IsReady, RelativeSource={RelativeSource AncestorType=Page}}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:Button.Style>
+                                </ui:Button>
+                                <!-- In the corner, over the text, so that no message gets taller for it. Seen on pointing at the message, and reached with Tab. -->
+                                <Border Margin="0,-8,-18,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Background="{DynamicResource SarunioSurfaceBrush}"
+                                        CornerRadius="8">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Opacity" Value="0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CanRemember}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsRemembered}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding DataContext.IsReady, RelativeSource={RelativeSource AncestorType=Page}}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <ui:Button Padding="4"
+                                               Appearance="Transparent"
+                                               AutomationProperties.Name="Remember this"
+                                               BorderThickness="0"
+                                               Command="{Binding DataContext.RememberCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               Icon="{ui:SymbolIcon Pin16}"
+                                               ToolTip="Remember this: the character never forgets it" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <controls:EmptyState Grid.Row="2"
+                             Title="Nobody to talk to yet"
+                             Message="Create a character on the Characters screen. Then you can talk to it here."
+                             Symbol="Person24"
+                             Visibility="{Binding HasNoCharacter, Converter={StaticResource VisibleWhen}}" />
+
+        <!-- Below the conversation there is one of three things: what is loading, how to solve a problem, or the way to talk. -->
+        <StackPanel Grid.Row="3"
+                    Margin="0,16"
+                    HorizontalAlignment="Center"
+                    Visibility="{Binding IsLoading, Converter={StaticResource VisibleWhen}}">
+            <ui:ProgressRing Width="48" Height="48" IsIndeterminate="True" />
+            <TextBlock Margin="0,16,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Status}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap" />
+            <!-- What was written while the character rested. -->
+            <TextBlock MaxWidth="560"
+                       MaxHeight="48"
+                       Margin="0,8,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Text="{Binding WaitingText}"
+                       TextAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding HasWaitingText, Converter={StaticResource VisibleWhen}}" />
+        </StackPanel>
+        <WrapPanel Grid.Row="3"
+                   Margin="0,16"
+                   HorizontalAlignment="Center"
+                   Visibility="{Binding HasError, Converter={StaticResource VisibleWhen}}">
+            <ui:Button Margin="0,0,8,8"
+                       Click="OnOpenCharacters"
+                       Content="Open Characters"
+                       Icon="{ui:SymbolIcon Person24}"
+                       Visibility="{Binding NeedsCharacters, Converter={StaticResource VisibleWhen}}" />
+            <ui:Button Margin="0,0,8,8"
+                       Command="{Binding EditSceneCommand}"
+                       Content="Change the scene"
+                       Icon="{ui:SymbolIcon Edit24}"
+                       Visibility="{Binding NeedsScene, Converter={StaticResource VisibleWhen}}" />
+            <StackPanel Visibility="{Binding NeedsModels, Converter={StaticResource VisibleWhen}}">
+                <ui:Button Margin="0,0,8,8"
+                           Appearance="{Binding ModelsButtonLook}"
+                           Click="OnOpenModels"
+                           Content="Open Models"
+                           Icon="{ui:SymbolIcon Cube24}"
+                           Visibility="{Binding ChoosesModels, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+                <ui:Button Margin="0,0,8,8"
+                           Appearance="{Binding ModelsButtonLook}"
+                           Click="OnOpenModels"
+                           Content="{Binding SetupButton}"
+                           Icon="{ui:SymbolIcon Stethoscope24}"
+                           Visibility="{Binding IsSimple, Source={x:Static services:Mode.Current}, Converter={StaticResource VisibleWhen}}" />
+            </StackPanel>
+            <ui:Button Margin="0,0,8,8"
+                       Click="OnOpenSettings"
+                       Content="Open Settings"
+                       Icon="{ui:SymbolIcon Settings24}"
+                       Visibility="{Binding NeedsSettings, Converter={StaticResource VisibleWhen}}" />
+            <ui:Button Margin="0,0,0,8"
+                       Appearance="{Binding TryAgainLook}"
+                       Command="{Binding StartCommand}"
+                       Content="Try again"
+                       Icon="{ui:SymbolIcon ArrowClockwise24}" />
+        </WrapPanel>
+        <!-- The way to talk is also there while the character rests. Then it wakes them up, and what only helps while talking is left out. -->
+        <StackPanel Grid.Row="3" Visibility="{Binding CanBegin, Converter={StaticResource VisibleWhen}}">
+            <StackPanel HorizontalAlignment="Center" Visibility="{Binding HasMicrophone, Converter={StaticResource VisibleWhen}}">
+                <controls:TalkButton x:Name="Talk"
+                                     HorizontalAlignment="Center"
+                                     Clicked="OnTalkClicked"
+                                     IdleName="{Binding TalkButtonName}"
+                                     Level="{Binding Level}"
+                                     Pressed="OnTalkPressed"
+                                     Released="OnTalkReleased"
+                                     State="{Binding State}" />
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Center" Visibility="{Binding IsResting, Converter={StaticResource VisibleWhen}}">
+                <TextBlock HorizontalAlignment="Center"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding StartText}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0"
+                           HorizontalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="Click, press Space, or just type" />
+            </StackPanel>
+            <TextBlock HorizontalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Status}"
+                       Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}" />
+            <ui:Button Margin="0,8,0,0"
+                       HorizontalAlignment="Center"
+                       Click="OnOpenSettings"
+                       Content="Choose a microphone"
+                       Icon="{ui:SymbolIcon Mic24}"
+                       Visibility="{Binding HasHint, Converter={StaticResource VisibleWhen}}" />
+            <TextBlock Margin="0,4,0,0"
+                       HorizontalAlignment="Center"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                       Text="{Binding Timings}"
+                       ToolTip="Time since you finished speaking"
+                       Visibility="{Binding ShowsDetails, Converter={StaticResource VisibleWhen}}" />
+            <controls:MessageBar Title="This message cannot be changed"
+                                 MaxWidth="800"
+                                 Margin="0,16,0,0"
+                                 IsClosable="True"
+                                 IsOpen="{Binding HasEditProblem, Mode=TwoWay}"
+                                 Message="{Binding EditProblem}"
+                                 Severity="Informational" />
+            <DockPanel MaxWidth="800"
+                       Margin="0,16,0,-8"
+                       Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}}">
+                <ui:Button Command="{Binding CancelEditCommand}"
+                           Content="Keep it as it was"
+                           DockPanel.Dock="Right" />
+                <TextBlock VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="Changing what you said. Enter sends it, and the character answers again from there. Esc keeps it as it was."
+                           TextWrapping="Wrap" />
+            </DockPanel>
+            <!-- How the user directs the character now. About three fit, and the others are reached by scrolling. -->
+            <ScrollViewer MaxWidth="800"
+                          MaxHeight="112"
+                          Margin="0,16,0,-8"
+                          Focusable="False"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding HasDirections, Converter={StaticResource VisibleWhen}}">
+                <ItemsControl Margin="0,0,16,0"
+                              AutomationProperties.Name="Directions in this conversation"
+                              Focusable="False"
+                              ItemsSource="{Binding Directions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,0,4">
+                                <ui:Button Margin="4,0,0,0"
+                                           Padding="8"
+                                           VerticalAlignment="Center"
+                                           Appearance="Transparent"
+                                           AutomationProperties.HelpText="{Binding Text}"
+                                           AutomationProperties.Name="Remove this direction"
+                                           BorderThickness="0"
+                                           Command="{Binding DataContext.RemoveDirectionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}"
+                                           DockPanel.Dock="Right"
+                                           Icon="{ui:SymbolIcon Dismiss16}"
+                                           ToolTip="Remove it: the character no longer follows it" />
+                                <ui:Button Margin="8,0,0,0"
+                                           Padding="8,4"
+                                           VerticalAlignment="Center"
+                                           AutomationProperties.HelpText="{Binding Text}"
+                                           Command="{Binding DataContext.KeepDirectionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}"
+                                           Content="Keep for good"
+                                           DockPanel.Dock="Right"
+                                           FontSize="12"
+                                           ToolTip="Make it a rule of the character, which counts in every conversation" />
+                                <ui:SymbolIcon VerticalAlignment="Center"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Symbol="Megaphone16" />
+                                <TextBlock Margin="8,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           Text="{Binding Text}"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Text}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <DockPanel MaxWidth="800" Margin="0,16,0,0">
+                <ui:Button Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           Command="{Binding GoOnCommand}"
+                           Content="{Binding GoOnText}"
+                           DockPanel.Dock="Left"
+                           Icon="{ui:SymbolIcon ChatMultiple24}"
+                           ToolTip="{Binding GoOnHint}"
+                           Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}" />
+                <Grid DockPanel.Dock="Right" Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}">
+                    <ui:ToggleSwitch Margin="16,0,0,0"
+                                     VerticalAlignment="Center"
+                                     AutomationProperties.Name="Hands-free"
+                                     Content="Hands-free"
+                                     IsChecked="{Binding IsHandsFree}"
+                                     ToolTip="Talk without holding the button (Ctrl+H)"
+                                     Visibility="{Binding HasMicrophone, Converter={StaticResource VisibleWhen}}" />
+                </Grid>
+                <ui:Button Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="Correct what you said last"
+                           Command="{Binding TakeBackCommand}"
+                           DockPanel.Dock="Right"
+                           Icon="{ui:SymbolIcon ArrowUndo24}"
+                           ToolTip="Take back what you said last, and correct it"
+                           Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}" />
+                <ui:Button Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="Send"
+                           Command="{Binding SendCommand}"
+                           DockPanel.Dock="Right"
+                           Icon="{ui:SymbolIcon Send24}"
+                           ToolTip="Send (Enter)" />
+                <ToggleButton Width="36"
+                              Height="36"
+                              Margin="0,0,8,0"
+                              Padding="0"
+                              VerticalAlignment="Center"
+                              AutomationProperties.Name="Tell what happens"
+                              DockPanel.Dock="Left"
+                              IsChecked="{Binding TellsNext}"
+                              ToolTip="Tell what happens instead of saying something, for example “I spill my drink” or “the lights go out” (Ctrl+E). With your voice, begin with “Narration”."
+                              Visibility="{Binding IsReady, Converter={StaticResource VisibleWhen}}">
+                    <ui:SymbolIcon Style="{StaticResource ToggleIcon}" Symbol="Flash24" />
+                </ToggleButton>
+                <ToggleButton Width="36"
+                              Height="36"
+                              Margin="0,0,8,0"
+                              Padding="0"
+                              VerticalAlignment="Center"
+                              AutomationProperties.Name="Direct the character"
+                              DockPanel.Dock="Left"
+                              IsChecked="{Binding DirectsNext}"
+                              ToolTip="Direct: tell the character how to play, for example “be more suspicious” or “keep it short”. It is not said in the story, and holds in this conversation (Ctrl+D). With your voice, begin with “Direction”.">
+                    <ToggleButton.Style>
+                        <Style BasedOn="{StaticResource {x:Type ToggleButton}}" TargetType="ToggleButton">
+                            <Style.Triggers>
+                                <!-- There it would not be clear who is meant. -->
+                                <DataTrigger Binding="{Binding IsScene}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsReady}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToggleButton.Style>
+                    <ui:SymbolIcon Style="{StaticResource ToggleIcon}" Symbol="Megaphone24" />
+                </ToggleButton>
+                <ui:TextBox x:Name="TypeBox"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Type here"
+                            PreviewKeyDown="OnInputKeyDown"
+                            MaxLength="4000"
+                            PlaceholderText="{Binding InputHint}"
+                            Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+        </StackPanel>
+
+        <views:PictureViewer Grid.RowSpan="4"
+                             Margin="-24,-16"
+                             DataContext="{Binding Viewer}" />
+    </Grid>
+</Page>

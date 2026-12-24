@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- High contrast: no colours of our own. Everything comes from the colours the user chose in Windows,
+         and shapes are told apart by an outline. The accent stays the one Windows gives. -->
+    <SolidColorBrush x:Key="SarunioAccentTintBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="SarunioAccentTintStrongBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+
+    <SolidColorBrush x:Key="SarunioHoneyFillBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="SarunioHoneyTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+
+    <SolidColorBrush x:Key="SarunioBubbleCharacterBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="SarunioBubbleUserBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="SarunioBubbleStrokeBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="SarunioSurfaceBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+
+    <SolidColorBrush x:Key="SarunioWashBrush" Color="Transparent" />
+</ResourceDictionary>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <!-- Sarunio app icon, hand-tuned for 20 px: the face sits on whole pixels. -->
+  <defs>
+    <linearGradient id="fill" gradientUnits="userSpaceOnUse" x1="1" y1="2" x2="19" y2="18">
+      <stop offset="0" stop-color="#12A594"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fill)" d="M5 2 H15 A4 4 0 0 1 19 6 V11 A4 4 0 0 1 15 15 H5 A4 4 0 0 1 1 11 V6 A4 4 0 0 1 5 2 Z M9 14.5 L4.1 18.8 Q3.2 19.4 3.3 18.4 L4 13 Z"/>
+  <rect x="6" y="5" width="2" height="2" fill="#FFFFFF"/>
+  <rect x="12" y="5" width="2" height="2" fill="#FFFFFF"/>
+  <rect x="5" y="8" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="14" y="8" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="6" y="9" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="13" y="9" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="7" y="10" width="6" height="1" fill="#FFFFFF"/>
+</svg>

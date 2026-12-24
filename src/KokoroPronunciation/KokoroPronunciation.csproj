@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A program of its own, under the GPL (LICENSE.txt), because MisakiSharp contains work under the GPL. Never reference
+    it, or MisakiSharp, from a project of Sarunio: that would put the whole app under the GPL.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>kokoro-pronunciation</AssemblyName>
+    <RootNamespace>KokoroPronunciation</RootNamespace>
+    <Copyright>Copyright (c) 2026 mahhnameisjeff. GPL-3.0-only</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MisakiSharp" />
+  </ItemGroup>
+
+</Project>

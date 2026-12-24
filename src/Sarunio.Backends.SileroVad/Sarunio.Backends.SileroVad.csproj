@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sarunio.Core.Tests" />
+    <ProjectReference Include="..\Sarunio.Core\Sarunio.Core.csproj" />
+    <ProjectReference Include="..\Sarunio.Onnx\Sarunio.Onnx.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+  </ItemGroup>
+
+</Project>
