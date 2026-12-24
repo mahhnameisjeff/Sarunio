@@ -134,7 +134,7 @@ public sealed record ContentRules
     public static void CheckPicture(string words)
     {
         var simple = ContentWords.Simplify(words);
-        if (ContentWords.IsSexual(simple) || (ContentWords.IsSuggestive(simple) && (ContentWords.StatesMinor(simple) || ContentWords.NamesChild(simple))))
+        if (ContentWords.IsSexual(simple) || ContentWords.IsNudity(simple) || (ContentWords.IsSuggestive(simple) && (ContentWords.StatesMinor(simple) || ContentWords.NamesChild(simple))))
         {
             throw new EngineException("Sarunio does not draw explicit pictures. Describe the picture without nudity or anything sexual.");
         }

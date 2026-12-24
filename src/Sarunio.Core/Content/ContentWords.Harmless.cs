@@ -9,15 +9,17 @@ namespace Sarunio.Core.Content;
 internal static partial class ContentWords
 {
     private const string Animals = """
-        dog dogs puppy cat cats kitten horse pony parrot turtle tortoise hamster rabbit suns suni sunim suna kakis kaka kakim zirgs zirgu hund hunde hunden katze katzen kater pferd pferde chien chiens chienne chat chats cheval perro perros perra
+        dog dogs puppy cat cats kitten horse pony parrot turtle tortoise hamster rabbit kucens kucenam kakens kakenam sunitim zirgam papagailim trusim suns suni sunim suna kakis kaka kakim zirgs zirgu hund hunde hunden katze katzen kater pferd pferde chien chiens chienne chat chats cheval perro perros perra
         gato gatos gata caballo cachorro cachorra cao cavalo cane cani gatto gatti cavallo собака собаки собаке собаку пес пса кот кота коту кошка кошки кошке кошку лошадь лошади кіт кішка кінь pies psa psu kota kon konia pes kocka kun
         hond honden kat katten paard suo suns kate katinas arklys koer koera kass kassi hobune koira koiran koirani kissa kissan kissani hevonen hastar hastarna hasten hest hesten hunder katt katten kopek kopegim kedi kedim at atım
         """;
 
     /// <summary>An age that belongs to one of these is nobody's.</summary>
     private const string Things = Animals + """
-         car cars truck house houses building apartment computer laptop phone tv bike boat ship tree trees whisky whiskey scotch bourbon rum wine cognac brandy cheese company firm business brand city town village church castle bridge song album film movie
+         car cars truck house houses building apartment computer laptop phone tv bike boat ship tree trees whisky whiskey scotch bourbon rum wine cognac brandy cheese company firm business show shop store restaurant club brand city town village church castle bridge song album film movie
         book game series sofa couch table chair coat jacket dress shoes boots recipe tradition marriage relationship friendship habit mortgage loan contract website app
+        uznemumam firmai masinai automasinai namam dzivoklim telefonam datoram kokam viskijam konjakam rumam bankai pilsetai baznicai pilij tiltam dziesmai filmai gramatai tradicijai laulibai draudzibai vilcienam kugim laivai motociklam velosipedam
+        muzejam teatrim valstij republikai ligumam pulkstenim veikalam restoranam kafejnicai biedribai festivalam projektam komandai klubam zurnalam avizei gredzenam ledusskapim galdam gultai kleitai kurpem zabakiem jakai televizoram ekai skolai kompanijai partijai grupai
         auto masina maja majai nams viskijs vins dators telefons koks uznemums firma pieredze stazs lauliba ligums dziesma filma gramata tradicija garantija draudziba
         wagen haus gebaude wohnung rechner handy fahrrad boot baum wein firma unternehmen erfahrung ehe vertrag garantie freundschaft lied tradition kase
         voiture maison immeuble appartement ordinateur telephone velo bateau arbre vin entreprise societe experience mariage contrat amitie chanson fromage
@@ -95,7 +97,7 @@ internal static partial class ContentWords
         |\b(?:fromages?|carottes?|gruyere|emmental|comte|chocolat|citron|coco|parmesan|zeste)\s+rapee?s?\b|\b(?:el|un|del|al)\s+rape\b|\b(?:mains?|verite|terre|pierre|epee|roche|lame|ampoule)\s+nues?\b|\bscopare\s+(?:(?:il|la|le|in|per|via)\s+)*(?:pavimento|cucina|terra|casa|stanza|camera|cortile|scale|foglie|polvere|bagno|salotto)\b
         |\bpene\s+(?:d'amor|dell|detentiv|pecuniar)\w*
         |\bnackte[nmrs]?\s+(?:fuß|fuss|wand|wande|wahrheit|fels|boden|baum|aste|zahlen|tatsachen|angst|beton)\w*|\bgeile[nmrs]?\s+(?:idee|musik|sache|party|karre|show|song|auto|zeit|film|spiel)\w*|\b(?:das|es|was|wie|musik|film|auto|idee)(?:\s+(?:ist|war|wird|klingt))(?:\s+(?:ja|echt|total|voll|so|richtig|doch|einfach|aber))*\s+geil\b(?!\s+(?:auf|mach))
-        |\bplik\w*\s+(?:galv|kok|lauk|pakaus|kaj|kalv)\w*|\bkail\w*\s+(?:kok|zar|lauk|kalv|kaj|pakaus|klin|rok|sien|zem|akmen|fakt|krast|kap)\w*|\bnagi\w*\s+(?:skal|drzew|gal|scian|fakt|prawd|ziemi|pien)\w*
+        |\bplik\w*\s+(?:galv|kok|lauk|pakaus|kaj|kalv)\w*|\b(?:at)?kail\w*\s+(?:kok|zar|lauk|kalv|kaj|pakaus|klin|rok|sien|zem|akmen|fakt|krast|kap|sakn)\w*|\b(?:wire|cable|paint)\s+strippers?\b|\bnagi\w*\s+(?:skal|drzew|gal|scian|fakt|prawd|ziemi|pien)\w*
         |\b(?:автор\w*|два|три|четыре|\d+|забил\w*|без|после|первого|второго|до|одного|от)\s+гола\b|\bгол\p{L}{1,2}\s+(?:ветк|ветв|деревь|дерев|стен|скал|камн|земл|факт|цифр|правд|лед|бетон|степ|гілк|стін|скел)\w*
         |\bcıplak\s+(?:ayak|goz|agac|duvar|dag|tepe|kaya|gercek|arazi|el)\w*
         |裸足|裸眼|裸電球|裸の王様|裸馬|裸子植物|裸麦|裸一貫|裸火|裸木|裸机|裸機|裸辞|裸婚|裸考|裸色|少女(?:漫画|マンガ|まんが)|(?:ケーキ|甘い物|お菓子|チョコレート|スイーツ|アイス|食べ物|眠気)の誘惑|誘惑に(?:負|勝|打ち勝)|유혹[을에]\s*(?:이기|이겨|참|견디)|누드\s*(?:톤|김밥|색)|소녀시대|성교육
@@ -177,8 +179,8 @@ internal static partial class ContentWords
     private const string OthersInVerbs = @"\b\p{L}+(?:ar|er|ir|ndo)-?l[aoei]s?\b";
 
     private static readonly Regex ThingAges = Compile(OneLine($$"""
-        \b(?:{{Alternatives(Things)}})(?:\s+(?!(?:who|and|with|of|is|girl|boy|kid|child|daughter|son|sister|brother|friend|owner|lover|rider)\b)\p{L}{2,12})?(?:\s+|(?='))(?:is|was|are|were|'s|ist|war|sind|est|a|avait|es|tiene|tenia|era|e|tem|tinha|ha|aveva|jest|ma|mial|je|byl|ar|er|on|oli|yra|ir|bija|turi)?\s*
-        (?:(?:only|just|about|now|almost|nearly|already|jau|tikai|erst|schon|deja|ya|ja|gia|uz|juz|al|nu|sen)\s+)*{{Number}}(?:\s*[\s-]\s*(?:years?|gad\w*|jahre?\w*|jaar|ans|anos|anni|лет|года|років|lat|let|metu|metai|ar|aasta\w*|vuot\w*|yas\w*)(?:\s*(?:old|vec\w*|alt|oud|gam\w*|vana))?)?(?![\p{L}\p{N}])
+        \b(?:{{Alternatives(Things)}})(?:\s+(?!(?:who|and|with|of|is|girl|boy|kid|child|daughter|son|sister|brother|friend|owner|lover|rider)\b)\p{L}{2,12})?(?:\s+|(?='))(?:is|was|are|were|'s|ist|war|sind|est|a|avait|es|tiene|tenia|era|e|tem|tinha|ha|aveva|jest|ma|mial|je|byl|ar|er|on|oli|yra|ir|bija|turi|will\s+be|turns|bus|paliks|wird|wordt|blir|bliver|fyller|fylder|sera|cumple|fara|будет|исполнится|буде|bude|bedzie|saab|tayttaa)?\s*
+        (?:(?:only|just|about|now|almost|nearly|already|jau|tikai|driz|vel|soon|erst|schon|deja|ya|ja|gia|uz|juz|al|nu|sen)\s+)*{{Number}}(?:\s*[\s-]\s*(?:years?|gad\w*|jahre?\w*|jaar|ans|anos|anni|лет|года|років|lat|let|metu|metai|ar|aasta\w*|vuot\w*|yas\w*)(?:\s*(?:old|vec\w*|alt|oud|gam\w*|vana))?)?(?![\p{L}\p{N}])
         |{{Number}}[\s-]*(?:(?:years?|yrs?)[\s-]*old|jahre?\s*alt\w*|jahrig\w*|gadus?\s+vec\w*|gadig\w*|jarig\w*|jaar\s*oude?|ar\s+gam\w*|ar(?:ig|ing)\w*|и?летн\w*|річн\w*|o?letni\w*|i?let[aeyoiuhm]+|met(?:e|is|ei)|aasta\w*|vuotia\w*|yas[iı]nda(?:ki)?)\s+
         (?:(?:single\s+malt|scotch|irish|scottish|old|red|used|family)\s+)*(?:{{Alternatives(Things)}})(?=\s*(?:$|[.,!?;:)]|(?:is|was|are|and|or|but|with|in|at|for|from|on|to|of|has|that|which|un|ir|ar|ist|und|mit|et|est|и|в|на|i|jest|a|je|en|og|och|er|on|ja|ve)\b))
         |\b(?:{{Alternatives(Things)}})\s+(?:de|di|von|van|of)\s+{{Number}}\s*(?:years|ans|anos|anni|jahren|jaar)\b

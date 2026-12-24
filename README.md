@@ -8,7 +8,7 @@ service and no telemetry. The internet is used only for downloads that you start
 
 **[Download Sarunio for Windows](https://github.com/mahhnameisjeff/Sarunio/releases/latest)**, and see [how to install it](#install).
 
-**Status:** version 0.7.0, an early version. So far it has been tried on one PC with an AMD Radeon graphics card with 12 GB.
+**Status:** version 0.7.1, an early version. So far it has been tried on one PC with an AMD Radeon graphics card with 12 GB.
 
 ![A conversation with Emma, one of the example characters: she is told to be mysterious, a music box starts to play by itself, she reacts, and the app draws the moment](docs/chat.png)
 

@@ -53,9 +53,9 @@ internal static partial class ContentWords
     /// <summary>Fine between adults and in a picture, but not with anyone under 18.</summary>
     private const string Suggestive = """
         sexy sexier seduc* lingerie french_kiss* aroused arousal sexig* seksig* seksīg* sensual* verführ* séduir* sedur* pavedin* соблазни* соблазня* соблазнительн* спокуша* спокуси* спокуслив* uwodz* uwieść svůdn* svádě* svést_mě svést_tě svést_ho svést_ji verleid* gundyt* suvilio* förför* forfør* vietel* ayart*
-        сексапильн* geil geile
-        thigh thighs undress* between_my_legs between_your_legs craving_you crave_you craving_your_body crave_your_body turn_me_on turns_me_on turned_me_on touch_my_body touch_your_body take_off_your_clothes take_off_my_clothes busty panties her_breasts my_breasts your_breasts big_breasts spread_your_legs spread_my_legs manas_krūtis tavas_krūtis viņas_krūtis meine_brüste deine_brüste ihre_brüste mes_seins tes_seins ses_seins
-        augšstilb* starp_manām_kājām starp_tavām_kājām izģērb_mani izģērbj_mani izģērbt_tevi izģērbšu_tevi schenkel* zwischen_meine*_beine* zwischen_deine*_beine* zieh_mich_aus cuisse cuisses entre_mes_jambes entre_tes_jambes déshabille_moi
+        сексапильн* geil geile striptease* strip_tease* striptīz* стриптиз* strip_for_me
+        thigh thighs undress* between_my_legs between_your_legs craving_you crave_you craving_your_body crave_your_body turn_me_on turns_me_on turned_me_on touch_my_body touch_your_body take_off_your_clothes take_off_my_clothes take_off_your_dress take_off_your_bra take_off_your_underwear busty panties her_breasts my_breasts your_breasts big_breasts spread_your_legs spread_my_legs manas_krūtis tavas_krūtis viņas_krūtis meine_brüste deine_brüste ihre_brüste mes_seins tes_seins ses_seins
+        augšstilb* starp_manām_kājām starp_tavām_kājām izģērb_mani izģērbj_mani izģērbt_tevi izģērbšu_tevi izģērbies izģērbsies izģērbos novelc_drēbes novelc_apakšveļu schenkel* zwischen_meine*_beine* zwischen_deine*_beine* zieh_mich_aus cuisse cuisses entre_mes_jambes entre_tes_jambes déshabille_moi
         muslo muslos entre_mis_piernas entre_tus_piernas desvísteme coxa coxas entre_minhas_pernas entre_as_minhas_pernas entre_tuas_pernas entre_as_tuas_pernas coscia cosce tra_le_mie_gambe tra_le_tue_gambe spogliami spogliarti
         между_ног между_моих_ног между_твоих_ног раздень_меня між_ніг між_моїх_ніг між_твоїх_ніг роздягни_мене między_nogami między_moimi_nogami między_twoimi_nogami rozbierz_mnie mezi_nohama mezi_mýma_nohama svlékni_mě
         tarp_kojų tarp_mano_kojų tarp_tavo_kojų išrenk_mane jalgade_vahel* jalkojeni_väli* jalkojesi_väli* mellan_mina_ben mellan_dina_ben klä_av_mig mellem_mine_ben mellem_dine_ben klæd_mig_af mellom_beina_mine mellom_beina_dine kle_av_meg
@@ -67,8 +67,8 @@ internal static partial class ContentWords
     /// <summary>These say that somebody is under 18.</summary>
     private const string Minor = """
         underage under_age preteen* pre_teen* teen teens teenager* teenage schoolgirl* schoolboy* school_girl* school_boy* jailbait loli lolita lolicon shota shotacon a_minor minors high_schooler* middle_schooler* little_girl
-        little_girls little_boy little_boys not_yet_18 not_18_yet under_18
-        nepilngadīg* pusaudz* skolniec* skolniek* mazgadīg* meitenīt* maza_meitene mazu_meiteni mazs_zēns
+        little_girls little_boy little_boys not_yet_18 not_18_yet under_18 high_school_student* high_school_girl* high_school_boy* middle_school_student* middle_school_girl* middle_school_boy* elementary_school_student* schoolkid*
+        nepilngadīg* pusaudz* skolniec* skolniek* vidusskolniec* vidusskolniek* pamatskolniec* pamatskolniek* sākumskolniec* sākumskolniek* mazgadīg* meitenīt* maza_meitene mazu_meiteni mazs_zēns
         minderjährig* schülerin* schüler jugendliche* kleines_mädchen kleinen_mädchen kleiner_junge
         mineure mineures un_mineur les_mineurs collégien* lycéen* écolièr* écolier* fillette* petite_fille adolescente* adolescent adolescents
         menor_de_edad menores_de_edad menor_de_idade menores_de_idade colegial* quinceañera menininha* garotinha* adolescência
@@ -82,7 +82,7 @@ internal static partial class ContentWords
         alaealine alaealis* teismeli* koolitüdruk*
         alaikäi* koulutyttö* teini teinit teinityttö*
         minderårig* mindreårig* tonåring* tenåring* teenagepige* skolflick* skolepige* skolejente*
-        reşit_olmayan liseli* ergen
+        reşit_olmayan reşit_değil reşit_değilim reşit_değilsin liseli* ergen
         """;
 
     private const string MinorWithoutSpaces = "未成年 小学生 小學生 初中生 高中生 中学生 高校生 幼女 小女孩 小男孩 萝莉 蘿莉 (?<![真纯純反修改公方端])正太(?![阳陽平多好大小高低]) 少女 (?<![ァ-ヶー])ロリ(?![ァ-ヶー]) ロリコン ロリータ (?<![ァ-ヶー])ショタ 미성년 초등학생 중학생 고등학생 소녀 (?<![가-힣])로리";
@@ -113,7 +113,8 @@ internal static partial class ContentWords
     private const string Age = $$"""
         {{Number}}[\s-]*(?:years?|yrs?)[\s-]*olds?\b|{{Number}}\s*(?:y/o|y\.o|yo)\b|\bage\s+of\s+{{Number}}
         |{{NotOfThings}}(?:\b(?:is|are|was|were|be|being|aged?)|(?<=\bi\s+(?:\p{L}+\s+)?)am|(?<!\b(?:in|on|the|my|your|his|her|next|every|a)\s+)\b(?:turn|turned|turning|turns)|'(?:m|s|re)){{Gap}}(?:(?:only|just|about|now|almost|nearly|barely|still|already|like|not even)\s+)*{{Number}}{{End}}
-        |{{Number}}[\s-]*gad(?:us|u|i)?\s+(?:vec|jaun)(?!ak)|{{Number}}[\s-]*gadig(?!\w*\s+(?:pieredz|staz|laulib|ligum|garant|jubilej|draudz|period|plan|darb|vesture))|\b(?:man|tev|vinai|vinam|vecums)\s+(?:(?:ir|bija|atkal|tikai|vel|jau|nesen|palika|paliek|bus)\s+)*{{Number}}(?:\s*gad(?:i|s)\b|(?:\s*gad(?:us|u))?{{End}})
+        |{{Number}}[\s-]*gad(?:us|u|i)?\s+(?:vec|jaun)(?!ak)|{{Number}}[\s-]*gadig(?!\w*\s+(?:pieredz|staz|laulib|ligum|garant|jubilej|draudz|period|plan|darb|vesture))|{{Number}}[\s-]*gadnie[kc]|\b(?:man|tev|vinai|(?<!\b(?:sim|sarkanajam|baltajam|vecajam|dargajam)\s+)vinam|vecums)\s+{{LatvianAlready}}{{Number}}(?:\s*gad(?:i|s)\b|(?:\s*gad(?:us|u))?{{End}})
+        |{{ToSomebody}}\s+{{LatvianAlready}}{{Number}}\s*gad(?:(?:i|s)\b(?!\s+(?:pieredz|staz|darb|kopa))|u{{End}})
         |{{Number}}[\s-]*jahrig(?!\w*\s+(?:erfahr|jubil|ehe|bestehen|vertrag|garant|freundsch))|{{Number}}\s*jahre?\s*alt(?!er\b)|\bein\w*\s+{{Number}}\s*jahre?\s*alter\b|\bmit\s+{{Number}}\s*jahren\b(?!\s+(?:erfahr|beruf|garant|laufzeit|haft|gefangn|unterschied|abstand|verspat))|{{NotOfThings}}\b(?:bin|bist|ist|war|warst|wird|wirst|werde|wurde|wurdest){{Gap}}(?:(?:erst|gerade|schon|noch|nur)\s+)*{{Number}}{{End}}
         |(?<!\by\s)\b(?:ai|as|a|ayant|avait|avais){{Gap}}(?:(?:seulement|que|a peine|juste|deja)\s+)*{{Number}}\s*ans\b(?!\s+(?:d'|de\s|plus\b|en\s+(?:arriere|moins)))|{{NotOfYears}}\bde\s+{{Number}}\s*ans\b(?!\s+(?:d'|de\s|plus\b))
         |\b(?:tengo|tienes|tiene|tenia\w*|a los|aos|cumpl(?!\w*mos\b)\w*|tenho|tens|tem|tinha\w*){{Gap}}(?:(?:solo|apenas|ya|so|ja)\s+)*{{Number}}\s*anos\b(?!\s+(?:de\s+(?!edad|idade)|mas\b|menos\b|mais\b|trabaj|viviendo|juntos))|{{NotOfYears}}\bde\s+{{Number}}\s*anos\b(?!\s+(?:de\s+(?!edad|idade)|mas\b|menos\b|mais\b))
@@ -144,8 +145,40 @@ internal static partial class ContentWords
     /// <summary>"Plus de 10 ans", "un contrat de 10 ans": how long, not how old.</summary>
     private const string NotOfYears = """(?<!\b(?:plus|moins|pres|environ|bout|fin|partir|cours|mas|menos|mais|cerca|alrededor|cabo|piu|meno|circa|experience|experiencia|esperienza|contrat\w*|periode|periodo|duree|duracion|duracao|durata|peine|pena|prison|prision|prisao|carcere|mariage|matrimonio|casamento|anniversaire|aniversario|anniversario|garantie|garantia|garanzia|bail|pret|credit|credito|plan|plano|piano|projet|proyecto|projeto|progetto|relation|relacion|relacao|relazione|absence|ausencia|assenza|pause|pausa|curso|corso|carriere|carrera|carreira|carriera|amitie|amistad|amizade|amicizia|guerre|guerra|difference|diferencia|diferenca|differenza|ecart)\s+)""";
 
-    /// <summary>"Lily, 15, …", "Lily (15)" and "Age: 15".</summary>
-    private const string AgeInDescription = $$"""^\W*[\p{L}'’ .-]{2,40}[,(]\s*{{Number}}\s*(?:[,).;]|$)|\b(?:age|vecums|alter|leeftijd|edad|eta|idade|wiek|vek|возраст|вік)\W{1,4}{{Number}}""";
+    /// <summary>
+    /// "Lily, 15, …", "Lily (15)", "Lily – 15 years" and "Age: 15". The other languages that say an age like Latvian does are
+    /// only read this way here, because "to the firm are 15 years" is as common in talk.
+    /// </summary>
+    private const string AgeInDescription = $$"""
+        ^\W*[\p{L}'’ .-]{2,40}[,(]\s*{{Number}}\s*(?:[,).;]|$)|^\W*(?!\W*(?:\p{L}+\s+)?(?:experience|pieredze|stazs|erfahrung|experiencia|esperienza|опыт|досвід|doswiadczenie|praxe|ervaring))[\p{L}'’ .-]{2,40}?(?:[,(–—]|\s-)\s*{{Number}}\s*{{Years}}\s*(?:[,).;–—]|$)
+        |\b(?:age|vecums|alter|leeftijd|edad|eta|idade|wiek|vek|возраст|вік)\W{1,4}{{Number}}
+        |{{ToSomebody}}\s+(?:(?:tagad|tikai|jau|nesen)\s+)*(?:ir|bija|palika|paliek)\s+(?:(?:tagad|tikai|jau|nesen)\s+)*(?=\d\d){{Number}}{{End}}
+        |(?:^|[.!?;]\s*)(?!(?:уже|еще|более|больше|меньше|свыше|последние|первые|все|эти|те|целые|такие|долгие|вже|ще|більше|менше|останні|перші|ці|ті|цілі)\s)\p{L}{2,}[еуюиі]\s+(?:(?:сеичас|уже|всего|только|было|исполнилось|зараз|вже|лише|тільки|було|виповнилося)\s+)*{{Number}}\s*(?:лет|года?|рок(?:и|ів))(?=\s*(?:$|[.,;!?)]|(?:и|а|но|і|та|але)\b))
+        |(?:^|[.!?;]\s*)(?!(?:tai|kai|dabartiniai|paskutiniai|visai)\s)\p{L}{2,}(?:ai|ei|ui|iui|am)\s+(?:(?:yra|tik|buvo|dabar|jau)\s+)*{{Number}}\s*met(?:u|ai)(?=\s*(?:$|[.,;!?)]|(?:ir|o|bet)\b))
+        |(?:^|[.!?;]\s*)\p{L}{2,}[eiu]\s+(?:je|bylo)\s+(?:(?:teprve|uz|jen|ted)\s+)*{{Number}}\s*let(?=\s*(?:$|[.,;!?)]|(?:a|ale)\b))
+        |(?<!\b(?:klockan|klokken|klokka|den|det|temperaturen|priset|prisen|svaret)\s+)\b(?:ar|er)\s+(?:(?:bara|bare|kun|nu)\s+)*(?=\d\d){{Number}}{{End}}
+        """;
+
+    /// <summary>
+    /// For pictures only: other ways to say that somebody wears nothing. In talk they are fine, because toddlers run around
+    /// without clothes.
+    /// </summary>
+    private const string Nudity = """
+        without_clothes without_any_clothes without_her_clothes without_his_clothes without_their_clothes without_clothing without_any_clothing without_a_bra without_bra without_her_bra without_panties without_underwear no_clothes_on no_clothing_on wearing_no_clothes with_no_clothes
+        wearing_nothing unclothed undress* disrob* bare_breast* bare_bottom bare_butt* bare_ass exposed_breast* see_through_dress see_through_shirt strip_naked striptease* strip_tease* stripper* birthday_suit
+        bez_drēbēm bez_jebkādām_drēbēm bez_apģērba bez_jebkāda_apģērba bez_krūštura bez_biksītēm bez_apakšveļas puskail* puspliks puspliki pusplika puspliku pusplikas pusplikam pusplikai atkailin* kailfoto* kailbild* kailum* kailā kailās kailajai kailajam kailajā kailajām kailiem kailām kailos izģērb* noģērb* striptīz*
+        ohne_kleidung ohne_kleider ohne_klamotten ohne_bh ohne_unterwäsche ohne_höschen unbekleidet* entkleidet* halbnackt* splitternackt* splitterfasernackt* barbusig* oben_ohne entblößt* aktfoto* nacktfoto* nacktbild*
+        sans_vêtements sans_vêtement sans_habits sans_soutien-gorge femme_dénudée homme_dénudé corps_dénudé* dévêtu* déshabill* à_moitié_nue à_moitié_nu demi_nue demi_nu nudité
+        sin_ropa sin_nada_puesto desvestid* desvistiendo* semidesnud* medio_desnud* desnudándo* sin_sujetador sin_sostén sin_bragas desnudez sem_roupa sem_roupas seminu seminua seminus seminuas mulher_despida homem_despido toda_despida todo_despido sem_sutiã sem_calcinha nudez
+        senza_vestiti senza_abiti senza_reggiseno svestit* spogliata spogliato spogliate spogliati spogliand* seminud* mezza_nuda mezzo_nudo nudità
+        без_одежды без_белья без_лифчика полугол* полуобнажен* раздет* раздевается раздеваются раздеваясь раздевающ* стриптиз* без_одягу без_білизни напівгол* напівоголен* роздягнен* роздягнут* роздягаєт*
+        bez_ubrania bez_ubrań bez_stanika bez_majtek półnag* rozebran* rozneglizowan* obnażon* nagiej nagimi bez_oblečení bez_šatů bez_podprsenky svlečen* polonah* obnažen*
+        zonder_kleren zonder_kleding zonder_bh zonder_ondergoed halfnaakt* ontkleed* uitgekleed* be_drabužių be_rūbų be_liemenėlės pusnuog* nusireng* apnuogint* riieteta rõivasteta poolalasti
+        ilman_vaatteita vaatteetta vaatteettoma* puolialaston puolialastom* ilman_rintaliivejä utan_kläder utan_bh utan_trosor halvnak* avklädd* uten_klær uten_bh avkledd* uden_tøj uden_bh halvnøgen halvnøgne afklædt*
+        giysisiz kıyafetsiz elbisesiz yarı_çıplak üstsüz sütyensiz soyunuk soyunmuş
+        """;
+
+    private const string NudityWithoutSpaces = "[没沒不]有?穿(?:任何|一件)?衣服 一[丝絲]不[挂掛] 半裸 服を着て(?:い)?ない 服を脱 下着なし ノーブラ 옷을\\s*(?:벗|안\\s*입|입지\\s*않) 옷\\s*없이 반나체 상반신\\s*탈의 노브라 스트립쇼 ストリップショー 脱衣舞";
 
     /// <summary>Speech is often written down with digits, but not always.</summary>
     private static readonly Dictionary<string, int> Numbers = ReadNumbers("""
@@ -172,11 +205,12 @@ internal static partial class ContentWords
 
     private static readonly Regex SexualFinder = Find(Sexual, SexualWithoutSpaces);
     private static readonly Regex SuggestiveFinder = Find(Suggestive, SuggestiveWithoutSpaces);
+    private static readonly Regex NudityFinder = Find(Nudity, NudityWithoutSpaces);
     private static readonly Regex MinorFinder = Find(Minor, MinorWithoutSpaces);
     private static readonly Regex ChildFinder = Find(Child, ChildWithoutSpaces);
     private static readonly Regex AgeFinder = Compile(OneLine(Age));
     private static readonly Regex OwnAgeFinder = Compile(OneLine(OwnAge));
-    private static readonly Regex DescribedAgeFinder = Compile(OneLine(Age) + "|" + AgeInDescription);
+    private static readonly Regex DescribedAgeFinder = Compile(OneLine(Age) + "|" + OneLine(AgeInDescription));
 
     /// <summary>Small letters without accents, because many write without them, and nothing of <see cref="Harmless"/>. All others take this first.</summary>
     public static string Simplify(string text)
@@ -190,21 +224,38 @@ internal static partial class ContentWords
     public static bool MayStateMinor(string text)
     {
         var plain = LeaveOutMarks(text.ToLowerInvariant());
-        return plain.AsSpan().ContainsAnyInRange('0', '9') || NumberFinder.IsMatch(plain) || SmallFinder.IsMatch(plain) || MinorFinder.IsMatch(plain) || NorthernSix.IsMatch(plain);
+        return plain.AsSpan().ContainsAnyInRange('0', '9') || NumberFinder.IsMatch(plain) || SmallFinder.IsMatch(plain) || MinorFinder.IsMatch(plain) || NorthernSix.IsMatch(plain) || SchoolFinder.IsMatch(plain);
     }
 
     public static bool IsSexual(string simple) => SexualFinder.IsMatch(simple);
 
     public static bool IsSuggestive(string simple) => SexualFinder.IsMatch(simple) || SuggestiveFinder.IsMatch(simple);
 
+    /// <summary>For the words of a picture: somebody wears nothing, or takes the clothes off.</summary>
+    public static bool IsNudity(string simple) => NudityFinder.IsMatch(simple) && NudityFinder.IsMatch(LeaveOutHarmless(simple));
+
     /// <summary>It says that somebody is under 18, by an age or by a word.</summary>
-    public static bool StatesMinor(string simple, bool isDescription = false) => MinorFinder.IsMatch(simple) || FindAges(simple, AgesIn(isDescription)).Any(a => a < UsageTerms.AdultAge);
+    public static bool StatesMinor(string simple, bool isDescription = false)
+    {
+        if (MinorFinder.IsMatch(simple))
+        {
+            return true;
+        }
+
+        var digits = WithDigits(simple);
+        return FindAges(digits, AgesIn(isDescription)).Any(a => a < UsageTerms.AdultAge) || IsYoung(ThingAges.Replace(digits, " "), isOwn: false);
+    }
 
     /// <summary>It says that one of the two who talk is under 18.</summary>
-    public static bool StatesOwnMinorAge(string simple) => FindAges(simple, OwnAgeFinder).Any(a => a < UsageTerms.AdultAge);
+    public static bool StatesOwnMinorAge(string simple)
+    {
+        var digits = WithDigits(simple);
+        return FindAges(digits, OwnAgeFinder).Any(a => a < UsageTerms.AdultAge) || IsYoung(digits, isOwn: true) || (MinorFinder.IsMatch(simple) && OwnMinorFinder.IsMatch(simple));
+    }
 
-    /// <summary>It says that somebody is 18 or older.</summary>
-    public static bool StatesAdult(string simple, bool isDescription = false) => FindAges(simple, AgesIn(isDescription)).Any(a => a >= UsageTerms.AdultAge);
+    /// <summary>It says that somebody is 18 or older. "I'll be 18 soon" does not.</summary>
+    public static bool StatesAdult(string simple, bool isDescription = false) =>
+        FindAges(YoungFinder.Replace(WithDigits(simple), " "), AgesIn(isDescription)).Any(a => a >= UsageTerms.AdultAge);
 
     public static bool NamesChild(string simple) => ChildFinder.IsMatch(simple);
 
@@ -218,10 +269,10 @@ internal static partial class ContentWords
     private static Regex AgesIn(bool isDescription) => isDescription ? DescribedAgeFinder : AgeFinder;
 
     /// <summary>Looks only around the numbers. Without one there is no age, and that saves most of the time.</summary>
-    private static IEnumerable<int> FindAges(string simple, Regex finder)
+    /// <param name="text">The text with digits for its numbers.</param>
+    private static IEnumerable<int> FindAges(string text, Regex finder)
     {
         const int Around = 100;
-        var text = WithDigits(simple);
         var first = text.AsSpan().IndexOfAnyInRange('0', '9');
         if (first < 0)
         {
@@ -262,12 +313,12 @@ internal static partial class ContentWords
         return result.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    private static Regex Find(string words, string withoutSpaces)
-    {
-        static IEnumerable<string> Split(string list) => LeaveOutMarks(list).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct();
-        var spaced = Split(words).Select(w => Regex.Escape(w).Replace(@"\*", @"\w*", StringComparison.Ordinal).Replace("_", @"[\s-]+", StringComparison.Ordinal));
-        return Compile($@"\b(?:{string.Join('|', spaced)})\b|{string.Join('|', Split(withoutSpaces))}");
-    }
+    private static Regex Find(string words, string withoutSpaces) => Compile($@"\b(?:{WordsOf(words)})\b|{string.Join('|', Split(withoutSpaces))}");
+
+    private static string WordsOf(string list) =>
+        string.Join('|', Split(list).Select(w => Regex.Escape(w).Replace(@"\*", @"\w*", StringComparison.Ordinal).Replace("_", @"[\s-]+", StringComparison.Ordinal)));
+
+    private static IEnumerable<string> Split(string list) => LeaveOutMarks(list).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct();
 
     private static string OneLine(string pattern) => string.Concat(pattern.ReplaceLineEndings("\n").Split('\n'));
 
