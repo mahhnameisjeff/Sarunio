@@ -77,7 +77,7 @@ public static partial class ScenePrompter
         string aboutUser = "")
     {
         ContentRules.CheckPicture(words);
-        var look = await FindLookAsync(engine, sampler, character, userName, looks, ct).ConfigureAwait(false);
+        var look = await SortLookAsync(engine, sampler, character, userName, looks, ct).ConfigureAwait(false);
         var world = await AskAsync<World>(engine, BuildPeriodRequest(character, userName, look), PeriodSchema, sampler with { Temperature = 0 }, ct).ConfigureAwait(false);
         var picture = await AskAsync<Imagined>(engine, BuildWordsRequest(character, userName, look, world.Period, words, aboutUser), WordsSchema,
             sampler with { Temperature = Math.Min(sampler.Temperature, 0.7) }, ct).ConfigureAwait(false);
@@ -118,7 +118,7 @@ public static partial class ScenePrompter
     /// <summary>
     /// The scenario goes only into this question. When the model that thinks up the picture saw it, every picture was there.
     /// </summary>
-    private static IReadOnlyList<ChatMessage> BuildPeriodRequest(Character character, string userName, Look look)
+    private static IReadOnlyList<ChatMessage> BuildPeriodRequest(Character character, string userName, KnownLook look)
     {
         // Clothes and things tell the period best: a tavern and a debt may be of any time.
         var seen = Join(Clean(look.Clothes, []), Clean(look.Background, []));
@@ -127,7 +127,7 @@ public static partial class ScenePrompter
         return [new(ChatRole.System, PeriodInstructions), new(ChatRole.User, Fill(world, character, userName))];
     }
 
-    private static IReadOnlyList<ChatMessage> BuildWordsRequest(Character character, string userName, Look look, string period, string words, string aboutUser)
+    private static IReadOnlyList<ChatMessage> BuildWordsRequest(Character character, string userName, KnownLook look, string period, string words, string aboutUser)
     {
         var user = character.KnowsAboutUser && !string.IsNullOrWhiteSpace(aboutUser) ? $"\"{aboutUser.Trim().ReplaceLineEndings(" ")}\"" : "not known";
         return

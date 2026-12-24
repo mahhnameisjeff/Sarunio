@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Sarunio.Core.Characters;
 using Sarunio.Core.Content;
+using Sarunio.Core.Images;
 using Sarunio.Core.Llm;
 using Sarunio.Core.Recall;
 
@@ -79,6 +80,7 @@ public sealed class ConversationMemory
 
     private Character _character;
     private IReadOnlyList<string> _directions;
+    private KnownLook? _look;
     private Cast? _cast;
     private readonly string _userName;
     private readonly ILlmEngine _chat;
@@ -174,6 +176,7 @@ public sealed class ConversationMemory
         _summarizedCount = _firstSent = saved?.SummarizedCount ?? 0;
         _pictures = [.. saved?.Pictures ?? []];
         _directions = saved?.Directions ?? [];
+        _look = saved?.Look;
         if (store is null || !character.RemembersUser)
         {
             _caughtUp.SetResult();
@@ -335,6 +338,39 @@ public sealed class ConversationMemory
         }
     }
 
+    /// <summary>What the character looked like when it was last drawn; null when it was not, or when that was taken back.</summary>
+    public KnownLook? Look
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _look;
+            }
+        }
+    }
+
+    /// <summary>Keeps what the character looks like now for the next picture; see <see cref="ScenePrompter.FindLookAsync"/>.</summary>
+    /// <exception cref="IOException">It could not be saved.</exception>
+    public async Task KeepLookAsync(KnownLook look)
+    {
+        lock (_lock)
+        {
+            // Messages may have been taken back meanwhile, and a picture the character sends is of an earlier moment.
+            if (look == _look || look.Count > _messages.Count || (look.Origin == _look?.Origin && look.Count < _look.Count))
+            {
+                return;
+            }
+
+            _look = look;
+        }
+
+        if (_store is not null)
+        {
+            await _store.SaveLookAsync(_conversationId, look).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>The file names of pictures that can be shown to the character, because it has not seen them.</summary>
     public IReadOnlyList<string> UnseenPictures
     {
@@ -409,6 +445,7 @@ public sealed class ConversationMemory
 
             _firstSent = Math.Min(_firstSent, from);
             _places.Forget(from);
+            _look = _look?.Count > from ? null : _look;
             foreach (var index in _tokens.Keys.Where(k => k >= from).ToList())
             {
                 _tokens.Remove(index);

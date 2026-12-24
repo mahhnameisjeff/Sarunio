@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Sarunio.Core.Characters;
+using Sarunio.Core.Conversation;
 using Sarunio.Core.Images;
 using Sarunio.Core.Llm;
 
@@ -147,8 +148,8 @@ public sealed class PictureTests : IDisposable
     private const string AtTheHarbor = "Mira and Peter are on a ship in the harbor.";
 
     private static IReadOnlyList<ChatMessage> Request(Character character, string background = "", string clothes = "", ConversationNotes? notes = null, IReadOnlyList<ChatMessage>? talk = null,
-        string wishes = "", string about = "", bool isSent = false, int context = 8192) =>
-        ScenePrompter.BuildRequest(character, "Peter", background, clothes, notes ?? new(), talk ?? [], wishes, context, about, isSent);
+        string wishes = "", string about = "", bool isSent = false, int context = 8192, string marks = "") =>
+        ScenePrompter.BuildRequest(character, "Peter", new() { Background = background, Clothes = clothes, Marks = marks }, notes ?? new(), talk ?? [], wishes, context, about, isSent);
 
     [Fact]
     public void Scene_IsAskedForInTheOrderItHappened_NotAsAPortrait()
@@ -156,10 +157,10 @@ public sealed class PictureTests : IDisposable
         var talk = Enumerable.Range(1, 30).Select(i => new ChatMessage(i % 2 == 1 ? ChatRole.User : ChatRole.Assistant, (i % 2 == 1 ? $"said {i}" : $"[warm] answer {i}") + new string('.', 1000))).ToList();
         var notes = new ConversationNotes { Events = ["They agreed on a price."], Place = AtTheHarbor, PlaceSince = Mira.Scenario };
 
-        var request = Request(Mira with { Changes = ["{{char}} has short hair."] }, "market square", "leather coat", notes, talk);
+        var request = Request(Mira with { Changes = ["{{char}} has short hair."] }, "market square", "leather coat", notes, talk, marks: "wet hair");
 
         var asked = request[^1].Text;
-        string[] inOrder = ["How it began, before all messages: A tavern back room", "What Mira wore at the beginning: leather coat", "They agreed on a price.", "Where they were then: " + AtTheHarbor, "Mira has short hair.", "Peter: said 29", "Mira: answer 30", "Where are they now?"];
+        string[] inOrder = ["How it began, before all messages: A tavern back room", "They agreed on a price.", "Where they were then: " + AtTheHarbor, "Mira has short hair.", "Peter: said 29", "Mira: answer 30", "What Mira wears now: leather coat, wet hair", "Where are they now?"];
         Assert.Equal(inOrder.Select(part => asked.IndexOf(part, StringComparison.Ordinal)).Order(), inOrder.Select(part => asked.IndexOf(part, StringComparison.Ordinal)));
         Assert.All(inOrder, part => Assert.Contains(part, asked));
         Assert.DoesNotContain("said 1.", asked);
@@ -219,8 +220,11 @@ public sealed class PictureTests : IDisposable
 
     private const string MiraLook = """{"background":"market square, noon","expression":"slight smile","clothes":"leather coat","person":"woman, red braid, slight smile","style":"digital painting"}""";
 
-    private static Task<SceneDescription> DescribeAsync(FakeWriter engine, string wishes = "", bool isSent = false) =>
-        ScenePrompter.WriteAsync(engine, new SamplerSettings(), Mira, "Peter", Mira.PortraitPrompt, new(), [], wishes, 8192, Ct, isSent: isSent);
+    private static Task<KnownLook> FindLookAsync(FakeWriter engine, IReadOnlyList<ChatMessage> talk, KnownLook? known = null, Character? character = null, ConversationNotes? notes = null, int context = 8192) =>
+        ScenePrompter.FindLookAsync(engine, new SamplerSettings(), character ?? Mira, "Peter", Mira.PortraitPrompt, notes ?? new(), talk, known, context, Ct);
+
+    private static async Task<SceneDescription> DescribeAsync(FakeWriter engine, string wishes = "", bool isSent = false) =>
+        await ScenePrompter.WriteAsync(engine, new SamplerSettings(), Mira, "Peter", await FindLookAsync(engine, []), new(), [], wishes, 8192, Ct, isSent: isSent);
 
     [Fact]
     public async Task Scene_TakesThePersonFromThePortrait_AndTheMomentFromTheConversation()
@@ -244,12 +248,11 @@ public sealed class PictureTests : IDisposable
     [Fact]
     public async Task Scene_AppliesWhatWasChangedOutOfCharacter_BeforeTheLooksAreSorted()
     {
-        const string moment = """{"place":"tavern","action":"counting coins","clothes":"","others":"","shot":"wide shot"}""";
         var changed = Mira with { Changes = ["{{char}} has short hair."] };
         async Task<FakeWriter> AskAsync(string looks)
         {
-            var engine = new FakeWriter($$"""{"looks":"{{looks}}"}""", MiraLook, moment);
-            await ScenePrompter.WriteAsync(engine, new SamplerSettings(), changed, "Peter", Mira.PortraitPrompt, new(), [], "", 8192, Ct);
+            var engine = new FakeWriter($$"""{"looks":"{{looks}}"}""", MiraLook);
+            await FindLookAsync(engine, [], character: changed);
             return engine;
         }
 
@@ -266,6 +269,107 @@ public sealed class PictureTests : IDisposable
     {
         Assert.Equal("wide shot, woman, red braid, yellow raincoat, jumping into a puddle, market square, noon, digital painting",
             (await DescribeAsync(new FakeWriter(MiraLook, """{"place":"none","action":"jumping into a puddle","clothes":"yellow raincoat","others":"","shot":"wide shot"}"""))).Prompt);
+    }
+
+    private static readonly ChatMessage[] Shopping =
+        [new(ChatRole.Assistant, "Sit down."), new(ChatRole.User, "*Mira comes back from the market with a red dress and short hair.*"), new(ChatRole.Assistant, "[proud] Don't stare.")];
+
+    private const string InTheDress = """{"changed":"bought a red dress, had the hair cut","later":"wedding dress","person":"woman, short red hair","clothes":"red dress","marks":"none"}""";
+
+    [Fact]
+    public async Task Look_FollowsTheStory_AndTheNextPictureOnlyAsksAboutWhatIsNew()
+    {
+        var engine = new FakeWriter(MiraLook, InTheDress);
+        var look = await FindLookAsync(engine, Shopping);
+
+        Assert.Equal((3, "woman, short red hair", "red dress", "", "digital painting"), (look.Count, look.Person, look.Clothes, look.Marks, look.Style));
+        Assert.Contains("person: woman, red braid, slight smile\nclothes: leather coat\nmarks: (nothing)\n\nThen this was said:\nMira: Sit down.\n(This happens now.", engine.Asked[1].Request);
+        Assert.EndsWith("Mira: Don't stare.\n\nWhat does Mira look like now?", engine.Asked[1].Request);
+        Assert.DoesNotContain("{{", engine.Asked[1].Request);
+
+        // Nothing was said since, so nothing is asked, and the clothes stay the same.
+        Assert.Same(look, await FindLookAsync(new FakeWriter(), Shopping, look));
+
+        // "Nothing" is no reason to take over words that the model has changed on the way.
+        engine = new FakeWriter("""{"changed":"","later":"","person":"woman, ginger hair","clothes":"dress","marks":"mud"}""");
+        Assert.Equal(look with { Count = 5 }, await FindLookAsync(engine, [.. Shopping, new(ChatRole.User, "Any news?"), new(ChatRole.Assistant, "None.")], look));
+        Assert.Contains("clothes: red dress", engine.Asked[0].Request);
+        Assert.DoesNotContain("market", engine.Asked[0].Request);
+
+        // What the answer leaves out is as before.
+        engine = new FakeWriter("""{"changed":"fell into the harbour","marks":"wet hair, wet clothes"}""");
+        look = await FindLookAsync(engine, [.. Shopping, new(ChatRole.User, "*Mira falls into the harbour.*"), new(ChatRole.Assistant, "Help!")], look);
+        Assert.Equal(("woman, short red hair", "red dress", "wet hair, wet clothes"), (look.Person, look.Clothes, look.Marks));
+        Assert.Equal("wide shot, woman, short red hair, red dress, wet hair, wet clothes, swimming, harbour, digital painting", (await ScenePrompter.WriteAsync(
+            new FakeWriter("""{"place":"harbour","action":"swimming","clothes":"","others":"","shot":"wide shot"}"""), new SamplerSettings(), Mira, "Peter", look, new(), [], "", 8192, Ct)).Prompt);
+    }
+
+    [Fact]
+    public async Task Look_StartsAnew_WhenTheUserChangedIt_OrTookMessagesBack_AndNotBeforeTheUserSpoke()
+    {
+        var look = await FindLookAsync(new FakeWriter(MiraLook, InTheDress), Shopping);
+
+        var engine = new FakeWriter("""{"looks":"woman, blue hair"}""", MiraLook, InTheDress);
+        Assert.NotEqual(look.Origin, (await FindLookAsync(engine, Shopping, look, Mira with { Changes = ["{{char}} has blue hair."] })).Origin);
+        Assert.Equal(3, engine.Asked.Count);
+
+        engine = new FakeWriter(MiraLook);
+        Assert.Equal((0, "leather coat"), (await FindLookAsync(engine, Shopping[..1], look)) is var before ? (before.Count, before.Clothes) : default);
+        Assert.Single(engine.Asked);
+    }
+
+    [Fact]
+    public async Task Look_OfALongConversation_IsReadInParts_AndTheOldestComesFromTheNotes()
+    {
+        ChatMessage[] talk = [.. Enumerable.Range(0, 60).Select(i => new ChatMessage(i % 2 == 0 ? ChatRole.User : ChatRole.Assistant, $"message {i}." + new string('x', 380)))];
+        var notes = new ConversationNotes { Events = ["Mira bought a red dress."] };
+        const string nothing = """{"changed":""}""";
+
+        var engine = new FakeWriter(MiraLook, nothing, nothing, nothing);
+        Assert.Equal(60, (await FindLookAsync(engine, talk, notes: notes, context: 2048)).Count);
+
+        var parts = engine.Asked.Skip(1).Select(a => a.Request).ToList();
+        Assert.Equal([true, false, false], parts.Select(p => p.Contains("What happened meanwhile: Mira bought a red dress.")));
+        Assert.DoesNotContain(parts, p => p.Contains("message 20."));
+        Assert.All(Enumerable.Range(35, 25), i => Assert.Single(parts, p => p.Contains($"message {i}.")));
+
+        // All of it fits here, so the notes would only say it twice.
+        engine = new FakeWriter(MiraLook, nothing, nothing, nothing);
+        await FindLookAsync(engine, talk, notes: notes);
+        Assert.DoesNotContain(engine.Asked, a => a.Request.Contains("red dress"));
+        Assert.Contains("message 0.", engine.Asked[1].Request);
+    }
+
+    [Fact]
+    public async Task Look_StaysWithTheConversation_UntilItsMessagesAreTakenBack()
+    {
+        var history = new ChatHistoryStore(_files.Folder);
+        async Task<ConversationMemory> OpenAsync() =>
+            new(Mira, "Peter", new FakeWriter(), new SamplerSettings(), 8192, saved: await history.OpenAsync("mira", Ct), store: history);
+        var memory = await OpenAsync();
+        Assert.Null(memory.Look);
+        foreach (var message in Shopping)
+        {
+            await memory.AddAsync(message, Ct);
+        }
+
+        var look = new KnownLook { Count = 3, Origin = "a", Person = "woman", Clothes = "red dress" };
+        await memory.KeepLookAsync(look);
+
+        // A picture of an earlier moment, and one of messages that are gone.
+        await memory.KeepLookAsync(look with { Count = 1, Clothes = "coat" });
+        await memory.KeepLookAsync(look with { Count = 9, Clothes = "coat" });
+        Assert.Equal(look, memory.Look);
+
+        memory = await OpenAsync();
+        Assert.Equal(look, memory.Look);
+        await memory.TakeBackFromAsync(1);
+        Assert.Null(memory.Look);
+        Assert.Null((await OpenAsync()).Look);
+
+        await memory.KeepLookAsync(look with { Count = 1 });
+        Assert.NotNull((await OpenAsync()).Look);
+        Assert.Null((await history.StartNewAsync("mira", Ct)).Look);
     }
 
     [Theory]

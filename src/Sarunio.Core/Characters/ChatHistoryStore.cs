@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
+using Sarunio.Core.Images;
 using Sarunio.Core.Llm;
 
 namespace Sarunio.Core.Characters;
@@ -29,6 +30,9 @@ public sealed record SavedConversation(long Id, IReadOnlyList<ChatMessage> Messa
 
     /// <summary>How the user directs the character in this conversation only, oldest first; see <see cref="Conversation.OutOfCharacter"/>.</summary>
     public IReadOnlyList<string> Directions { get; init; } = [];
+
+    /// <summary>What the character looked like when it was last drawn; null when it was not.</summary>
+    public KnownLook? Look { get; init; }
 
     /// <summary>When each message was said, in the order of <see cref="Messages"/>; null where that is not known.</summary>
     public IReadOnlyList<DateTimeOffset?> SaidAt { get; init; } = [];
@@ -93,6 +97,7 @@ public sealed partial class ChatHistoryStore(string dataFolder)
             Relationship = ReadRelationship(connection, characterId),
             Pictures = ReadPictures(connection, id),
             Directions = ReadDirections(connection, id),
+            Look = ReadLook(connection, id),
             SaidAt = ReadTimes(connection, id),
         };
     }
@@ -253,6 +258,15 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         return true;
     }, ct);
 
+    /// <summary>Stores what the character looks like now, in place of what was stored before.</summary>
+    public Task SaveLookAsync(long conversationId, KnownLook look, CancellationToken ct = default) => RunAsync(connection =>
+    {
+        OverwriteDeleted(connection);
+        using var save = Command(connection, "INSERT OR REPLACE INTO looks (conversation_id, message_count, look) VALUES ($id, $count, $look)",
+            ("$id", conversationId), ("$count", look.Count), ("$look", JsonStore.Serialize(look)));
+        return save.ExecuteNonQuery();
+    }, ct);
+
     /// <summary>Takes messages back, from a position to the end, with the pictures drawn after them.</summary>
     public Task DeleteFromAsync(long conversationId, int position, CancellationToken ct = default) => RunAsync(connection =>
     {
@@ -260,6 +274,7 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         using var delete = Command(connection, """
             DELETE FROM messages WHERE conversation_id = $id AND position >= $position;
             DELETE FROM pictures WHERE conversation_id = $id AND position > $position;
+            DELETE FROM looks WHERE conversation_id = $id AND message_count > $position;
             UPDATE noticed_pictures SET seen_at = NULL WHERE conversation_id = $id AND seen_at >= $position;
             UPDATE learned SET message_count = MIN(message_count, $position) WHERE conversation_id = $id;
             UPDATE learned_in_scenes SET message_count = MIN(message_count, $position) WHERE conversation_id = $id;
@@ -415,6 +430,12 @@ public sealed partial class ChatHistoryStore(string dataFolder)
         return directions;
     }
 
+    private static KnownLook? ReadLook(SqliteConnection connection, long conversationId)
+    {
+        using var read = Command(connection, "SELECT look FROM looks WHERE conversation_id = $id", ("$id", conversationId));
+        return read.ExecuteScalar() is string look ? JsonStore.Deserialize<KnownLook>(look) : null;
+    }
+
     private static string Now() => DateTimeOffset.UtcNow.ToString("O");
 
     private static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object Value)[] values)
@@ -498,6 +519,10 @@ public sealed partial class ChatHistoryStore(string dataFolder)
                     position INTEGER NOT NULL,
                     direction TEXT NOT NULL,
                     PRIMARY KEY (conversation_id, position)) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS looks (
+                    conversation_id INTEGER PRIMARY KEY REFERENCES conversations (id) ON DELETE CASCADE,
+                    message_count INTEGER NOT NULL,
+                    look TEXT NOT NULL);
 
                 """ + MemoryTables + RecallTables + SceneTables);
             prepare.ExecuteNonQuery();

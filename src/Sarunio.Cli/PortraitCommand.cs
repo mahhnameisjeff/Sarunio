@@ -83,8 +83,10 @@ internal static class PortraitCommand
             }
             else
             {
-                var described = await ScenePrompter.WriteAsync(chat.Engine, sampling, character, appSettings.UserName, character.PortraitPrompt, conversation.Notes,
-                    conversation.Messages, wishes, chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize, ct, appSettings.AboutUser);
+                var size = chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize;
+                var look = await ScenePrompter.FindLookAsync(chat.Engine, sampling, character, appSettings.UserName, character.PortraitPrompt, conversation.Notes, conversation.Messages, conversation.Look, size, ct);
+                await history.SaveLookAsync(conversation.Id, look, ct);
+                var described = await ScenePrompter.WriteAsync(chat.Engine, sampling, character, appSettings.UserName, look, conversation.Notes, conversation.Messages, wishes, size, ct, appSettings.AboutUser);
                 (prompt, isCloseUp, hasCharacter) = (described.Prompt, described.IsCloseUp, described.HasCharacter);
             }
         }

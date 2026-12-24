@@ -218,8 +218,12 @@ public sealed class ConversationService(
                     conversation.Settings.AboutUser);
             }
 
-            return await ScenePrompter.WriteAsync(chat.Engine, chat.Entry.Sampler ?? new SamplerSettings(), character, conversation.Settings.UserName,
-                character.PortraitPrompt, memory.Notes, offered ?? memory.Messages, wishes, chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize, ct, conversation.Settings.AboutUser, isSent: offered is not null);
+            var (sampler, size, messages) = (chat.Entry.Sampler ?? new SamplerSettings(), chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize, offered ?? memory.Messages);
+            var look = await ScenePrompter.FindLookAsync(chat.Engine, sampler, character, conversation.Settings.UserName, character.PortraitPrompt, memory.Notes, messages, memory.Look, size, ct);
+            DebugLog.Write("Picture", $"What {character.Name} looks like now", string.Join("; ", new[] { look.Person, look.Clothes, look.Marks }.Where(p => p.Length > 0)));
+            await memory.KeepLookAsync(look);
+            return await ScenePrompter.WriteAsync(chat.Engine, sampler, character, conversation.Settings.UserName, look, memory.Notes, messages, wishes, size, ct, conversation.Settings.AboutUser,
+                isSent: offered is not null);
         }, ct);
         DebugLog.Write("Picture", "Scene described", scene.Prompt);
 

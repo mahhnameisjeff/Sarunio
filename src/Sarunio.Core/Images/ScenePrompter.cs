@@ -18,8 +18,8 @@ public sealed record SceneDescription(string Prompt, string Shows, bool HasChara
 /// Lets the chat model describe a moment of the conversation as a picture, in the words image models understand.
 /// Not a portrait: the place and what happens come first, the character's looks only keep them recognisable.
 /// The text for the portrait also names a place, clothes and an expression, which were true when it was written. Small models
-/// copied them into every scene, wherever the conversation had gone. So one question takes that text apart, another asks for
-/// the moment without showing it, and the two are put together here.
+/// copied them into every scene, wherever the conversation had gone. So one question takes that text apart, one follows how
+/// the looks have changed since (see <see cref="FindLookAsync"/>), another asks for the moment, and all is put together here.
 /// </summary>
 public static partial class ScenePrompter
 {
@@ -132,7 +132,7 @@ public static partial class ScenePrompter
         You get the story in the order in which it happened. The beginning may be long over: when they have gone somewhere else since, or changed, only the latest counts, and nothing of the earlier place is left.
         - place: where they are after the last message, the things around, the time of day and the light.
         - action: what {{char}} is doing at this moment, their pose and expression, from the newest messages.
-        - clothes: what {{char}} wears now: the same as at the beginning, word for word, unless the messages or the wishes say that they wear something else. Never invent other clothes because of the place, and leave out what is covered, such as a shirt under a coat.
+        - clothes: what {{char}} wears now, copied word for word from below, unless the wishes ask for something else. Never invent other clothes because of the place, and leave out what is covered, such as a shirt under a coat.
         - others: other people or creatures that are visibly there, described by looks, never by name; {{user}} only when the conversation or the wishes put them in view, else empty. Nobody is the viewer.
         - shot: the framing, usually "wide shot" or "medium shot, full body" so that the place shows. A close-up only when the user's wishes ask for it.
         Only things one can see, nothing that happened earlier. People are always dressed, and nothing sexual is shown.
@@ -155,7 +155,7 @@ public static partial class ScenePrompter
         - For anything else, such as a place, a thing or a drawing, withoutCharacter is true unless {{char}} belongs in it, action and place describe that thing, and the shot fits it.
         """;
 
-    /// <param name="looks">What the character looks like, as written for portraits; may be empty.</param>
+    /// <param name="look">What the character looks like now; see <see cref="FindLookAsync"/>.</param>
     /// <param name="notes">What happened before the recent messages; may be empty.</param>
     /// <param name="recent">The conversation so far, oldest first; only the newest messages are read.</param>
     /// <param name="wishes">What the user wants in the picture, such as "at night" or "close-up"; may be empty.</param>
@@ -164,20 +164,19 @@ public static partial class ScenePrompter
     /// <param name="isSent">The character sends it to the user, who asked for it; the wishes then say what was asked.</param>
     /// <exception cref="EngineException">The model failed, or did not finish its answer.</exception>
     public static async Task<SceneDescription> WriteAsync(ILlmEngine engine, SamplerSettings sampler, Character character, string userName,
-        string looks, ConversationNotes notes, IReadOnlyList<ChatMessage> recent, string wishes, int contextSize, CancellationToken ct, string aboutUser = "", bool isSent = false)
+        KnownLook look, ConversationNotes notes, IReadOnlyList<ChatMessage> recent, string wishes, int contextSize, CancellationToken ct, string aboutUser = "", bool isSent = false)
     {
         ContentRules.CheckPicture(wishes);
-        var look = await FindLookAsync(engine, sampler, character, userName, looks, ct).ConfigureAwait(false);
         var hasWishes = isSent || !string.IsNullOrWhiteSpace(wishes);
-        var scene = await AskAsync<Scene>(engine, BuildRequest(character, userName, look.Background, look.Clothes, notes, recent, wishes, contextSize, aboutUser, isSent), hasWishes ? WishedSchema : Schema,
+        var scene = await AskAsync<Scene>(engine, BuildRequest(character, userName, look, notes, recent, wishes, contextSize, aboutUser, isSent), hasWishes ? WishedSchema : Schema,
             sampler with { Temperature = Math.Min(sampler.Temperature, 0.7) }, ct).ConfigureAwait(false);
 
-        // Only what the conversation says nothing about comes from the portrait. Its expression belongs to another moment.
+        // The expression of the portrait belongs to another moment.
         var said = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var shot = Clean(scene.Shot, said, MostOfShot);
         var wished = Clean(scene.Wished, said);
         var clothes = scene.WithoutCharacter ? "" : Clean(FirstNamed(scene.Clothes, look.Clothes), said);
-        var person = scene.WithoutCharacter ? "" : Join(Clean(look.Person, [.. said, .. Split(look.Expression)]), clothes);
+        var person = scene.WithoutCharacter ? "" : Join(Clean(look.Person, [.. said, .. Split(look.Expression)]), clothes, Clean(look.Marks, said));
         var action = Clean(scene.Action, said);
         var others = Clean(string.Join(',', scene.Others.Split(',').Where(p => !Nobody().IsMatch(p))), said);
         var place = Clean(scene.WithoutCharacter ? scene.Place : FirstNamed(scene.Place, look.Background), said);
@@ -201,8 +200,8 @@ public static partial class ScenePrompter
         return new SceneDescription(prompt, Cut(shows, MostShownCharacters, keepsEnd: false), !scene.WithoutCharacter, IsCloseUp(scene.Shot));
     }
 
-    /// <summary>What the character looks like now, part by part.</summary>
-    private static async Task<Look> FindLookAsync(ILlmEngine engine, SamplerSettings sampler, Character character, string userName, string looks, CancellationToken ct)
+    /// <summary>What the character looks like in the portrait, part by part, with what the user has changed out of character.</summary>
+    private static async Task<KnownLook> SortLookAsync(ILlmEngine engine, SamplerSettings sampler, Character character, string userName, string looks, CancellationToken ct)
     {
         // Sorting needs no imagination. Asked to apply the changes in the same step, small models kept the old hair beside the new.
         var exact = sampler with { Temperature = 0 };
@@ -212,7 +211,7 @@ public static partial class ScenePrompter
             looks = FirstNamed(LongestAnswer.TakePhrases(changed.Looks, MostOfLooks), looks);
         }
 
-        return await AskAsync<Look>(engine, BuildLookRequest(character, userName, looks), LookSchema, exact, ct).ConfigureAwait(false);
+        return await AskAsync<KnownLook>(engine, BuildLookRequest(character, userName, looks), LookSchema, exact, ct).ConfigureAwait(false);
     }
 
     private static async Task<T> AskAsync<T>(ILlmEngine engine, IReadOnlyList<ChatMessage> request, string schema, SamplerSettings sampler, CancellationToken ct)
@@ -292,9 +291,8 @@ public static partial class ScenePrompter
         text.Replace("{{char}}", character.Name, StringComparison.OrdinalIgnoreCase).Replace("{{user}}", userName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the chat model is asked, without the conversation's own instructions: it only has to see.</summary>
-    /// <param name="background">The place in the portrait, for characters without a scenario.</param>
-    /// <param name="clothes">What the character wears in the portrait.</param>
-    internal static IReadOnlyList<ChatMessage> BuildRequest(Character character, string userName, string background, string clothes, ConversationNotes notes, IReadOnlyList<ChatMessage> recent, string wishes,
+    /// <param name="look">What the character looks like now. The place in the portrait is for characters without a scenario.</param>
+    internal static IReadOnlyList<ChatMessage> BuildRequest(Character character, string userName, KnownLook look, ConversationNotes notes, IReadOnlyList<ChatMessage> recent, string wishes,
         int contextSize, string aboutUser = "", bool isSent = false)
     {
         var request = new StringBuilder();
@@ -304,15 +302,10 @@ public static partial class ScenePrompter
             request.Append($"{{{{user}}}} about themselves, only for their looks if they are in the picture: \"{aboutUser.Trim().ReplaceLineEndings(" ")}\"\n");
         }
 
-        var beginning = FirstNamed(character.Scenario, background);
+        var beginning = FirstNamed(character.Scenario, look.Background);
         if (!string.IsNullOrWhiteSpace(beginning))
         {
             request.Append($"\nHow it began, before all messages: {Cut(beginning, MostNotesCharacters, keepsEnd: false)}\n");
-        }
-
-        if (!string.IsNullOrWhiteSpace(clothes))
-        {
-            request.Append($"\nWhat {{{{char}}}} wore at the beginning: {clothes.Trim()}\n");
         }
 
         if (!notes.IsEmpty)
@@ -331,7 +324,14 @@ public static partial class ScenePrompter
         }
 
         request.Append("\nThe newest messages, the last one is now:\n")
-            .Append(DescribeRecent(character.Name, userName, recent, Math.Clamp((contextSize - OtherTokens) * CharactersPerToken, FewestRecentCharacters, MostRecentCharacters)));
+            .Append(DescribeRecent(character.Name, userName, recent, MostToRead(contextSize)));
+
+        // Late, so that it counts more than old clothes that were spoken of.
+        if (Join(Clean(look.Clothes, []), Clean(look.Marks, [])) is { Length: > 0 } seen)
+        {
+            request.Append($"\nWhat {{{{char}}}} wears now: {seen}\n");
+        }
+
         var hasWishes = isSent || !string.IsNullOrWhiteSpace(wishes);
         if (hasWishes)
         {
@@ -346,15 +346,24 @@ public static partial class ScenePrompter
         ];
     }
 
-    /// <summary>The newest messages that fit, with the tone of voice left out: it cannot be seen.</summary>
+    /// <summary>How much of a conversation goes into one question, in characters.</summary>
+    private static int MostToRead(int contextSize) => Math.Clamp((contextSize - OtherTokens) * CharactersPerToken, FewestRecentCharacters, MostRecentCharacters);
+
+    /// <summary>A message as a line of a script, with the tone of voice left out: it cannot be seen.</summary>
+    private static string ToLine(string characterName, string userName, ChatMessage message)
+    {
+        var text = message.Role == ChatRole.Assistant ? ReplyMood.Remove(message.Text) : message.Text;
+        return Happening.ToLine(message.Role == ChatRole.User ? userName : message.By?.Name ?? characterName, message with { Text = text.Trim().ReplaceLineEndings(" ") });
+    }
+
+    /// <summary>The newest messages that fit.</summary>
     private static string DescribeRecent(string characterName, string userName, IReadOnlyList<ChatMessage> recent, int most)
     {
         var lines = new List<string>();
         var length = 0;
         foreach (var message in recent.Reverse())
         {
-            var text = message.Role == ChatRole.Assistant ? ReplyMood.Remove(message.Text) : message.Text;
-            var line = Conversation.Happening.ToLine(message.Role == ChatRole.User ? userName : characterName, message with { Text = text.Trim().ReplaceLineEndings(" ") });
+            var line = ToLine(characterName, userName, message);
             if (lines.Count > 0 && length + line.Length > most)
             {
                 break;
@@ -375,21 +384,6 @@ public static partial class ScenePrompter
     private sealed record Changed
     {
         public string Looks { get; init; } = "";
-    }
-
-    /// <summary>What the text for the portrait says, part by part.</summary>
-    private sealed record Look
-    {
-        public string Person { get; init; } = "";
-
-        public string Clothes { get; init; } = "";
-
-        /// <summary>Asked for only to keep it out of the other parts.</summary>
-        public string Expression { get; init; } = "";
-
-        public string Background { get; init; } = "";
-
-        public string Style { get; init; } = "";
     }
 
     /// <summary>What the conversation says about this moment.</summary>
