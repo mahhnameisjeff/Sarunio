@@ -55,6 +55,14 @@ public sealed record ImageVersion(ImageModelFamily Family, string Id, string Nam
     /// <summary>How the names of its files look, in small letters and with "-" between the words; null for the usual version.</summary>
     internal Regex? Names { get; init; }
 
+    /// <summary>
+    /// Whether a sampler the user chose is likely to draw well. Stable Diffusion and PixArt take any. All newer models learned another
+    /// way to get rid of the noise: MOSS-Image drew harsh pictures with far too much colour with "dpm++2m_sde", and clean ones with its own.
+    /// </summary>
+    /// <param name="sampler">The engine's name; null or empty for automatic.</param>
+    public bool SuitsSampler(string? sampler) => string.IsNullOrEmpty(sampler) || sampler == Sampler || sampler is "res_multistep" or "er_sde"
+        || Family is ImageModelFamily.StableDiffusion1 or ImageModelFamily.StableDiffusion2 or ImageModelFamily.StableDiffusionXl or ImageModelFamily.PixArt or ImageModelFamily.Other;
+
     public override string ToString() => Name;
 }
 

@@ -2512,6 +2512,14 @@ public sealed class ViewModelTests
         Assert.Equal(["VAE of FLUX.2", "Text encoder Qwen3.5 9B", "Word list of the text encoder (tokenizer.json)"], moss.RequiredFiles.Select(f => f.Name));
         Assert.Equal((true, false), (moss.CanEdit, moss.ImageEdits));
 
+        // The card says that a sampler may spoil the pictures, before one is drawn.
+        Assert.False(moss.HasRiskySampler);
+        moss.ImageSampler = "dpm++2m_sde";
+        Assert.True(moss.HasRiskySampler);
+        Assert.Contains("made for Euler.", moss.RiskySamplerHint);
+        moss.ImageSampler = "";
+        Assert.False(moss.HasRiskySampler);
+
         await moss.AddAddOnAsync(app.Files.WriteSafetensors("moss-edit.safetensors", """{"layers.0.proj.ffn_down.lora_A":{"dtype":"F16","shape":[4,8],"data_offsets":[0,16]}}""", 16));
         Assert.Equal(("", true), (moss.AddOnProblem, moss.ImageEdits));
         moss.AddOns[0].Strength = 0;
@@ -2525,6 +2533,13 @@ public sealed class ViewModelTests
         Assert.False(moss.Entry.Settings.EngineSettings?.ContainsKey("edits") ?? false);
         await moss.AddOns[0].RemoveCommand.ExecuteAsync(null);
         Assert.False(moss.ImageEdits);
+
+        // Switched on without one, the card says what that does to the pictures.
+        Assert.False(moss.LacksEditAddOn);
+        moss.ImageEdits = true;
+        Assert.True(moss.LacksEditAddOn);
+        await moss.AddAddOnAsync(app.Files.WriteSafetensors("any.safetensors", """{"layers.0.proj.ffn_down.lora_A":{"dtype":"F16","shape":[4,8],"data_offsets":[0,16]}}""", 16));
+        Assert.False(moss.LacksEditAddOn);
     });
 
     [Fact]

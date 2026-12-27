@@ -144,6 +144,14 @@ public static class ImageCompanions
     /// <summary>These draw from words only, until an add-on that was made for it lets them change pictures.</summary>
     private static bool EditsWithAddOn(ImageModelFamily family) => family is ImageModelFamily.MossImage or ImageModelFamily.Krea2 or ImageModelFamily.Anima;
 
+    /// <summary>
+    /// The user said that the model changes pictures, but nothing that would let it is there. It then repeats the portrait instead
+    /// of drawing the scene. Only a file that has such an add-on merged into it does without, and that mostly says so in its name.
+    /// </summary>
+    /// <param name="path">Of the model; null when it is not known.</param>
+    public static bool LacksAddOnForEditing(string? path, ImageModelShape shape, ModelSettings settings) =>
+        EditsWithAddOn(shape.Family) && Edits(path, shape, settings) && !(settings.AddOns ?? []).Any(a => a.Strength > 0) && !(path is not null && IsForEditing(path));
+
     /// <summary>The same settings, saying whether the model edits; null leaves it to its version.</summary>
     public static ModelSettings WithEdits(ModelSettings settings, bool? edits) =>
         settings.WithEngineSetting("edits", edits is { } said ? JsonSerializer.SerializeToElement(said) : null);

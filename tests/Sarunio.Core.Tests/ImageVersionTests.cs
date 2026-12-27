@@ -261,6 +261,17 @@ public class ImageVersionTests
         Assert.Null((await ModelFileInspector.InspectAsync(Write("b.safetensors", []), TestContext.Current.CancellationToken)).Problem);
     }
 
+    [Theory]
+    [InlineData(ImageModelFamily.MossImage, "dpm++2m_sde", false)]
+    [InlineData(ImageModelFamily.MossImage, "euler", true)]
+    [InlineData(ImageModelFamily.MossImage, "", true)]
+    [InlineData(ImageModelFamily.MossImage, null, true)]
+    [InlineData(ImageModelFamily.Flux3, "er_sde", true)]
+    [InlineData(ImageModelFamily.StableDiffusionXl, "dpm++2m_sde", true)]
+    [InlineData(ImageModelFamily.Other, "dpm++2m_sde", true)]
+    public void Samplers_ThatMaySpoilTheModel_AreKnown(ImageModelFamily family, string? sampler, bool suits) =>
+        Assert.Equal(suits, ImageVersions.Recognize(new(family, true, true), "model.safetensors").SuitsSampler(sampler));
+
     /// <summary>A file that was given another name still says what it is, in both formats.</summary>
     [Fact]
     public async Task Title_CountsWhenTheNameSaysNothing()

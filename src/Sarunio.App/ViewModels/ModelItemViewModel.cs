@@ -383,6 +383,7 @@ public sealed partial class ModelItemViewModel : ObservableObject
 
     /// <summary>The engine's name for a sampler; empty for automatic, like the next one.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRiskySampler))]
     public partial string ImageSampler { get; set; }
 
     [ObservableProperty]
@@ -414,6 +415,9 @@ public sealed partial class ModelItemViewModel : ObservableObject
 
     public bool CanEdit => File?.Image is { } shape && ImageCompanions.CanEdit(shape);
 
+    /// <summary>Changing pictures is switched on, and nothing is there that lets this model do it.</summary>
+    public bool LacksEditAddOn => ImageEdits && File?.Image is { } shape && ImageCompanions.LacksAddOnForEditing(File.Path, shape, Entry.Settings);
+
     public string AutomaticSteps => $"Auto: {DrawsAs.Steps}";
 
     public string AutomaticGuidance => $"Auto: {DrawsAs.Guidance:0.#}";
@@ -426,6 +430,11 @@ public sealed partial class ModelItemViewModel : ObservableObject
     public static IReadOnlyList<DrawingOption> Schedules { get; } = [new("", "Automatic"), .. ImageQualities.Schedules.Select(c => new DrawingOption(c.Id, c.Name))];
 
     public string SamplerHint => $"How the picture is worked out step by step. Automatic is {ShortName(Samplers, DrawsAs.Sampler)}";
+
+    /// <summary>The chosen sampler may spoil the pictures of this model.</summary>
+    public bool HasRiskySampler => File?.Image is not null && !DrawsAs.SuitsSampler(ImageSampler);
+
+    public string RiskySamplerHint => $"This model was made for {ShortName(Samplers, DrawsAs.Sampler)}. Another sampler can make its pictures harsh, with far too much colour. If they are, choose Automatic.";
 
     public string ScheduleHint => DrawsAs.Schedule is { } schedule ? $"How much each step does. Automatic is {ShortName(Schedules, schedule)}" : "How much each step does. Automatic is what suits the sampler";
 
@@ -580,7 +589,8 @@ public sealed partial class ModelItemViewModel : ObservableObject
     /// <summary>All that depends on what the model draws as.</summary>
     private void ShowVersion()
     {
-        foreach (var name in new[] { nameof(Details), nameof(AutomaticSteps), nameof(AutomaticGuidance), nameof(AutomaticSize), nameof(SamplerHint), nameof(ScheduleHint), nameof(UnwantedHint) })
+        foreach (var name in new[] { nameof(Details), nameof(AutomaticSteps), nameof(AutomaticGuidance), nameof(AutomaticSize), nameof(SamplerHint), nameof(ScheduleHint), nameof(UnwantedHint), nameof(LacksEditAddOn),
+            nameof(HasRiskySampler), nameof(RiskySamplerHint) })
         {
             OnPropertyChanged(name);
         }

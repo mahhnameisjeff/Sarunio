@@ -299,6 +299,13 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Sampler" />
                             <TextBlock FontSize="12" Text="{Binding SamplerHint}" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,4,0,0"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                       Text="{Binding RiskySamplerHint}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding HasRiskySampler, Converter={StaticResource VisibleWhen}}" />
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Style="{StaticResource Wide}">
@@ -313,6 +320,13 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Changes pictures" />
                             <TextBlock FontSize="12" Text="It can draw from the portrait, and so keeps the face best. Only some models were made for it, and some need a LoRA for it" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,4,0,0"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                       Text="This model needs a LoRA for changing pictures, and none is added below. Pictures in the chat then repeat the portrait instead of the scene. Add one, or switch this off."
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding LacksEditAddOn, Converter={StaticResource VisibleWhen}}" />
                         </StackPanel>
                     </DockPanel>
                     <StackPanel Margin="0,8,0,8">

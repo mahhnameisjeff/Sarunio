@@ -288,6 +288,20 @@ public class ImageCompanionTests
         Assert.False(ImageCompanions.Edits("model.gguf", Shape(family), ImageCompanions.WithEdits(settings, false)));
     }
 
+    /// <summary>MOSS-Image without one repeated the portrait instead of drawing the scene.</summary>
+    [Theory]
+    [InlineData(ImageModelFamily.MossImage, "moss_image_sft.safetensors", null, true)]
+    [InlineData(ImageModelFamily.MossImage, "moss_image_sft.safetensors", 0.0, true)]
+    [InlineData(ImageModelFamily.MossImage, "moss_image_sft.safetensors", 1.0, false)]
+    [InlineData(ImageModelFamily.MossImage, "moss-image-edit-merged.safetensors", null, false)]
+    [InlineData(ImageModelFamily.Flux2, "flux-2-klein-4b.gguf", null, false)]
+    public void ToldToChangePictures_NeedsAnAddOnForIt(ImageModelFamily family, string file, double? strength, bool lacks)
+    {
+        var settings = strength is { } s ? ImageAddOns.With(new(), [new ImageAddOn("C:/x/any.safetensors") { Strength = s }]) : new ModelSettings();
+        Assert.Equal(lacks, ImageCompanions.LacksAddOnForEditing(file, Shape(family), ImageCompanions.WithEdits(settings, true)));
+        Assert.False(ImageCompanions.LacksAddOnForEditing(file, Shape(family), ImageCompanions.WithEdits(settings, false)));
+    }
+
     [Fact]
     public void Names_SayWhichFileItHasToBe()
     {
