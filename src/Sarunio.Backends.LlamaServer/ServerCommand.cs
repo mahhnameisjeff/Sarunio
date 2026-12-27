@@ -64,6 +64,9 @@ internal static partial class ServerCommand
             // Enforced by the server, because some models think first whatever the request says.
             "--reasoning-budget", Number(options.ThinkingTokens),
 
+            // Without a template the server writes as for ChatML, which many models do not know.
+            .. options is { NeedsFormat: true, Format: { } format } && !HasOwnTemplate(options) ? ["--chat-template", format.Template] : Array.Empty<string>(),
+
             // In MiB. The server would take up to 8 GB for it, whatever is free.
             "--cache-ram", Number((int)(options.ConversationCopyBytes >> 20)),
 
@@ -82,6 +85,10 @@ internal static partial class ServerCommand
             "--log-colors", "off",
         ];
     }
+
+    /// <summary>The user said in the extra engine options how a conversation is written.</summary>
+    public static bool HasOwnTemplate(LlmOptions options) =>
+        EngineArguments.Read(options.Settings.EngineArguments).Arguments.Any(a => a.Replace('_', '-') is "--chat-template" or "--chat-template-file" or "--no-jinja");
 
     /// <summary>
     /// Arguments for an embedding model on the processor. A text has to fit into one batch, which llama.cpp needs to make

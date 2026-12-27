@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Sarunio.Core.Llm;
 
 namespace Sarunio.Core.Models.Files;
 
@@ -78,7 +79,7 @@ internal static partial class GgufModelReader
 
         try
         {
-            return ReadChat(metadata, architecture, tensors) is { } chat
+            return ReadChat(path, metadata, architecture, tensors) is { } chat
                 ? info with { Role = ModelRole.Chat, Chat = chat, Advice = (metadata.GetNumber("general.sampling.temp"), metadata.GetNumber("general.sampling.penalty_repeat")) }
                 : info;
         }
@@ -115,7 +116,7 @@ internal static partial class GgufModelReader
     }
 
     /// <returns>Null when the file is not a text model llama.cpp could chat with.</returns>
-    private static ChatModelShape? ReadChat(GgufMetadata metadata, string architecture, IReadOnlyList<GgufTensor> tensors)
+    private static ChatModelShape? ReadChat(string path, GgufMetadata metadata, string architecture, IReadOnlyList<GgufTensor> tensors)
     {
         var embeddings = tensors.FirstOrDefault(t => t.Name == "token_embd.weight");
         var blockCount = metadata.GetInteger($"{architecture}.block_count") ?? 0;
@@ -169,6 +170,10 @@ internal static partial class GgufModelReader
         {
             Thinking = ThinkingReader.Recognize(metadata.GetString("tokenizer.chat_template"),
                 metadata.GetString("general.name"), metadata.GetString("general.basename"), metadata.GetString("general.finetune")),
+
+            // An empty template is the same as none, also for the engine.
+            HasTemplate = !string.IsNullOrWhiteSpace(metadata.GetString("tokenizer.chat_template")),
+            Format = ChatFormat.Find(metadata.KnownWords, metadata.GetString("general.name"), metadata.GetString("general.basename"), Path.GetFileNameWithoutExtension(path)),
 
             LargestExpertBytes = tensors.Where(t => ExpertTensor().IsMatch(t.Name)).Select(t => t.SizeBytes).DefaultIfEmpty().Max(),
 

@@ -243,6 +243,8 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
             {
                 ExpertLayersInRam = fit.ExpertLayersInRam,
                 ThinkingTokens = settings.ThinkingTokensFor(file.Chat),
+                Format = file.Chat?.Format,
+                NeedsFormat = file.Chat?.HasTemplate == false,
                 IsEntirelyOnGpu = fit.IsEntirelyOnGpu,
                 ConversationCopyBytes = FitEstimator.EstimateConversationCopy(fit, budget),
             };

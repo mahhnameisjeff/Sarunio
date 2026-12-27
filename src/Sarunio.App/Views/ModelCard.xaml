@@ -245,6 +245,11 @@
                     <StackPanel Margin="0,8,0,8">
                         <TextBlock Text="Extra engine options" />
                         <TextBlock FontSize="12" Text="For llama-server, as on its command line. They count from the next time the model is loaded. The memory estimate does not know about them, so set the layers on the GPU by hand if it says that the model does not fit." TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   FontSize="12"
+                                   Text="{Binding FormatHint}"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding HasNoTemplate, Converter={StaticResource VisibleWhen}}" />
                         <ui:TextBox Margin="0,8,0,0"
                                     AutomationProperties.Name="Extra engine options"
                                     FontFamily="Consolas"

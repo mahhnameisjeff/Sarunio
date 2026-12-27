@@ -71,6 +71,12 @@ public sealed record ChatModelShape(
 {
     public ThinkingHabit Thinking { get; init; }
 
+    /// <summary>How a conversation is written for it if its file does not say it, or not in a way the engine can read.</summary>
+    public Llm.ChatFormat? Format { get; init; }
+
+    /// <summary>The file has a chat template, which says how a conversation is written for the model.</summary>
+    public bool HasTemplate { get; init; }
+
     /// <summary>What a model is usually named after, such as 9 billion; 0 when it is not known.</summary>
     public long ParameterCount { get; init; }
 

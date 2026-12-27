@@ -127,6 +127,13 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
                 DebugLog.Write("Chat engine", e.Message, string.Join('\n', log), isKnown: true);
                 _failedLog = log;
                 await DisposeAsync().ConfigureAwait(false);
+                if (options is { NeedsFormat: false, Format: { } format } && IsTemplateBroken(log) && !ServerCommand.HasOwnTemplate(options))
+                {
+                    DebugLog.Write("Chat engine", $"The chat template in the model file cannot be read, so the {format.Name} format is used");
+                    options = options with { NeedsFormat = true };
+                    continue;
+                }
+
                 if (attempt == StartAttempts || !IsPortTaken(log))
                 {
                     throw;
@@ -147,7 +154,7 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
         using var format = JsonDocument.Parse(schema);
         var body = new
         {
-            messages = messages.Select(m => new { role = m.Role.ToString().ToLowerInvariant(), content = m.Text }),
+            messages = messages.Select(Write),
             max_tokens = sampler.MaxReplyTokens,
             temperature = sampler.Temperature,
             repeat_penalty = sampler.RepeatPenalty,
@@ -167,7 +174,7 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
         try
         {
             var answer = await response.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
-            return answer.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
+            return TurnMarkers.Remove(answer.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "");
         }
         catch (Exception e) when (IsBrokenAnswer(e))
         {
@@ -211,6 +218,10 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
         log.Any(l => l.Contains("couldn't bind", StringComparison.OrdinalIgnoreCase) || l.Contains("failed to bind", StringComparison.OrdinalIgnoreCase)
             || l.Contains("address already in use", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The engine loads no model with a chat template that has a mistake in it, or that needs what the engine does not have.</summary>
+    internal static bool IsTemplateBroken(IReadOnlyList<string> log) =>
+        log.Any(l => l.Contains("chat template parsing error", StringComparison.OrdinalIgnoreCase) || l.Contains("failed to initialize chat template", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The connection broke, or what came is not what this server sends.</summary>
     internal static bool IsBrokenAnswer(Exception e) =>
         e is HttpRequestException or IOException or JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException;
@@ -241,7 +252,11 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
         Timeout = Timeout.InfiniteTimeSpan,
     };
 
-    internal static async IAsyncEnumerable<string> StreamReplyAsync(
+    internal static IAsyncEnumerable<string> StreamReplyAsync(
+        HttpClient client, IReadOnlyList<ChatMessage> messages, SamplerSettings sampler, int thinkingTokens, DryReach dry, CancellationToken ct) =>
+        TurnMarkers.LeaveOutAsync(ReadReplyAsync(client, messages, sampler, thinkingTokens, dry, ct), ct);
+
+    private static async IAsyncEnumerable<string> ReadReplyAsync(
         HttpClient client, IReadOnlyList<ChatMessage> messages, SamplerSettings sampler, int thinkingTokens, DryReach dry,
         [EnumeratorCancellation] CancellationToken ct)
     {
@@ -368,9 +383,19 @@ internal sealed class LlamaServerEngine(IReadOnlyList<string> serverFolders, ISe
     /// </summary>
     private static readonly object NoThinking = new { thinking = false, thinking_mode = "disabled", thinking_budget = 0 };
 
+    /// <summary>
+    /// Marks in a text would count as the real ones. They come with character cards from elsewhere, and with answers that were
+    /// saved before they were left out.
+    /// </summary>
+    private static object Write(ChatMessage message) => new
+    {
+        role = message.Role.ToString().ToLowerInvariant(),
+        content = message.Role == ChatRole.Assistant ? TurnMarkers.Clean(message.Text) : TurnMarkers.Remove(message.Text),
+    };
+
     private static object CreateRequest(IReadOnlyList<ChatMessage> messages, SamplerSettings sampler, int thinkingTokens, DryReach dry) => new
     {
-        messages = messages.Select(m => new { role = m.Role.ToString().ToLowerInvariant(), content = m.Text }),
+        messages = messages.Select(Write),
         stream = true,
         max_tokens = sampler.MaxReplyTokens + thinkingTokens,
         temperature = sampler.Temperature,

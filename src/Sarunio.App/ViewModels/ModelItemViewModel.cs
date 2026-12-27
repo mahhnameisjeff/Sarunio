@@ -246,6 +246,12 @@ public sealed partial class ModelItemViewModel : ObservableObject
         _ => "Its file does not say that this model thinks first. Automatic is off",
     };
 
+    /// <summary>The file does not say how a conversation is written for this model.</summary>
+    public bool HasNoTemplate => File?.Chat is { HasTemplate: false };
+
+    public string FormatHint => $"Its file does not say how a conversation is written for this model, so Sarunio uses the {File?.Chat?.Format?.Name} format. "
+        + "If the answers make no sense, look up the right one where the model comes from and set it with --chat-template-file.";
+
     [ObservableProperty]
     public partial double? Temperature { get; set; }
 

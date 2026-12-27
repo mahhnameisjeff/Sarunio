@@ -354,6 +354,7 @@ internal static class ModelsCommand
         {
             var largest = fit.LargestGpuContext is { } limit ? $"up to {Number(limit)} fits entirely on the GPU" : "no context size fits entirely on the GPU";
             Console.WriteLine($"  Context  {Number(fit.ContextSize ?? 0)} tokens; {largest} (model limit {Number(chat.MaxContext)})");
+            Console.WriteLine($"  Format   {(chat.HasTemplate ? "its own, from the chat template in the file" : $"{chat.Format?.Name}, because the file has no chat template")}");
             var habit = chat.Thinking switch { ThinkingHabit.Always => "always first", ThinkingHabit.Optional => "only when it is told to", _ => "not that its file says" };
             Console.WriteLine($"  Thinks   {habit}; {(load.Settings.ThinkingTokensFor(chat) is > 0 and var tokens ? $"gets {Number(tokens)} tokens for it" : "does not now")}");
         }

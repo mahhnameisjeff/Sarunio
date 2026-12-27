@@ -30,7 +30,7 @@ internal sealed class TestModelFiles : IDisposable
         return stream.ToArray();
     }
 
-    /// <summary>Writes a GGUF v3 file. Values may be uint, string, bool, float, uint[], bool[] or string[].</summary>
+    /// <summary>Writes a GGUF v3 file. Values may be uint, string, bool, float, or a list of these or of int.</summary>
     public string WriteGguf(string name, IReadOnlyDictionary<string, object> values, params (string Name, long[] Dimensions, int Bytes)[] tensors)
     {
         using var stream = new MemoryStream();
@@ -93,6 +93,41 @@ internal sealed class TestModelFiles : IDisposable
         return WriteGguf(name, values, [.. tensors]);
     }
 
+    /// <summary>A chat model the real engine loads. It knows single bytes and these words, and all its weights are zero.</summary>
+    public string WriteLoadableChatModel(string name, string[] words, string? template)
+    {
+        const int width = 32;
+        string[] tokens = ["<unk>", "<s>", "</s>", .. Enumerable.Range(0, 256).Select(i => $"<0x{i:X2}>"), .. words];
+        var values = new Dictionary<string, object>
+        {
+            ["general.architecture"] = "llama",
+            ["llama.block_count"] = 1u,
+            ["llama.context_length"] = 512u,
+            ["llama.embedding_length"] = (uint)width,
+            ["llama.feed_forward_length"] = (uint)width,
+            ["llama.attention.head_count"] = 2u,
+            ["llama.attention.layer_norm_rms_epsilon"] = 1e-5f,
+            ["tokenizer.ggml.model"] = "llama",
+            ["tokenizer.ggml.tokens"] = tokens,
+            ["tokenizer.ggml.token_type"] = tokens.Select((_, i) => i == 0 ? 2 : i is 1 or 2 or > 258 ? 3 : 6).ToArray(),
+            ["tokenizer.ggml.scores"] = new float[tokens.Length],
+            ["tokenizer.ggml.bos_token_id"] = 1u,
+            ["tokenizer.ggml.eos_token_id"] = 2u,
+        };
+        if (template is not null)
+        {
+            values["tokenizer.chat_template"] = template;
+        }
+
+        (string, long[], int) Tensor(string part, params long[] size) => (part, size, (int)size.Aggregate(4L, (bytes, length) => bytes * length));
+        string[] square = ["attn_q", "attn_k", "attn_v", "attn_output", "ffn_gate", "ffn_down", "ffn_up"];
+        return WriteGguf(name, values,
+        [
+            Tensor("token_embd.weight", width, tokens.Length), Tensor("output_norm.weight", width), Tensor("output.weight", width, tokens.Length),
+            Tensor("blk.0.attn_norm.weight", width), Tensor("blk.0.ffn_norm.weight", width), .. square.Select(s => Tensor($"blk.0.{s}.weight", width, width)),
+        ]);
+    }
+
     public string WriteWhisper(string name, int vocabulary = 51865, int state = 768, int audioLayers = 12, int textLayers = 12, int mels = 80, int fileType = 1009)
     {
         int[] header = [vocabulary, 1500, state, state / 64, audioLayers, 448, state, state / 64, textLayers, mels, fileType];
@@ -151,6 +186,12 @@ internal sealed class TestModelFiles : IDisposable
                 break;
             case string text:
                 Scalar(8, () => WriteString(writer, text));
+                break;
+            case int[] numbers:
+                List(5, numbers, writer.Write);
+                break;
+            case float[] numbers:
+                List(6, numbers, writer.Write);
                 break;
             case uint[] numbers:
                 List(4, numbers, writer.Write);

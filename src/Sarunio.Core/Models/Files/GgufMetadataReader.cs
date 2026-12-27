@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Sarunio.Core.Llm;
 
 namespace Sarunio.Core.Models.Files;
 
@@ -12,6 +13,9 @@ internal sealed class GgufMetadata(
     IReadOnlyDictionary<string, object> values, IReadOnlyDictionary<string, (long Length, long Position)> arrays, IReadOnlyList<GgufTensor> tensors)
 {
     public IReadOnlyList<GgufTensor> Tensors => tensors;
+
+    /// <summary>Those of <see cref="ChatFormat.Words"/> that are in the vocabulary, which is too long to keep.</summary>
+    public IReadOnlySet<string> KnownWords { get; init; } = new HashSet<string>();
 
     public string? GetString(string key) => values.GetValueOrDefault(key) as string;
 
@@ -45,6 +49,9 @@ internal static class GgufMetadataReader
     private const int MaxKeptStrings = 64;
     private const int MaxDimensions = 8;
     private const int MaxArrayDepth = 4;
+
+    /// <summary>In bytes. No longer word of a vocabulary matters.</summary>
+    private static readonly int LongestWord = ChatFormat.Words.Max(Encoding.UTF8.GetByteCount);
 
     private enum ValueType : uint
     {
@@ -91,6 +98,7 @@ internal static class GgufMetadataReader
 
         var values = new Dictionary<string, object>(StringComparer.Ordinal);
         var arrays = new Dictionary<string, (long Length, long Position)>(StringComparer.Ordinal);
+        var knownWords = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0L; i < valueCount; i++)
         {
             var key = cursor.ReadString();
@@ -99,7 +107,7 @@ internal static class GgufMetadataReader
             {
                 // The type and the number of items come first.
                 var position = cursor.Position + sizeof(uint) + sizeof(long);
-                var (length, kept) = ReadArray(cursor, depth: 1);
+                var (length, kept) = ReadArray(cursor, depth: 1, key == "tokenizer.ggml.tokens" ? knownWords : null);
                 arrays[key] = (length, position);
                 if (kept is not null)
                 {
@@ -112,7 +120,7 @@ internal static class GgufMetadataReader
             }
         }
 
-        return new GgufMetadata(values, arrays, ReadTensors(cursor, tensorCount, values));
+        return new GgufMetadata(values, arrays, ReadTensors(cursor, tensorCount, values)) { KnownWords = knownWords };
     }
 
     private static List<GgufTensor> ReadTensors(Cursor cursor, long count, Dictionary<string, object> values)
@@ -182,7 +190,8 @@ internal static class GgufMetadataReader
     };
 
     /// <summary>Keeps short lists of whole numbers or texts and skips everything else.</summary>
-    private static (long Length, object? Kept) ReadArray(Cursor cursor, int depth)
+    /// <param name="knownWords">Gets those of <see cref="ChatFormat.Words"/> that are in the list; null when it is no vocabulary.</param>
+    private static (long Length, object? Kept) ReadArray(Cursor cursor, int depth, HashSet<string>? knownWords = null)
     {
         var type = (ValueType)cursor.ReadUInt32();
         if (type == ValueType.Array)
@@ -212,12 +221,21 @@ internal static class GgufMetadataReader
                     texts[i] = cursor.ReadString();
                 }
 
+                knownWords?.UnionWith(texts.Where(ChatFormat.Words.Contains));
+
                 return (strings, texts);
             }
 
             for (var i = 0L; i < strings; i++)
             {
-                cursor.SkipString();
+                if (knownWords is null)
+                {
+                    cursor.SkipString();
+                }
+                else if (cursor.ReadShortString(LongestWord) is { } word && ChatFormat.Words.Contains(word))
+                {
+                    knownWords.Add(word);
+                }
             }
 
             return (strings, null);
@@ -290,6 +308,21 @@ internal static class GgufMetadataReader
         }
 
         public void SkipString() => Skip(ReadInt64());
+
+        /// <returns>Null for a longer text, which is skipped.</returns>
+        public string? ReadShortString(int longest)
+        {
+            var count = ReadInt64();
+            if (count < 0 || count > longest)
+            {
+                Skip(count);
+                return null;
+            }
+
+            Span<byte> bytes = stackalloc byte[(int)count];
+            file.ReadExactly(bytes);
+            return Encoding.UTF8.GetString(bytes);
+        }
 
         public void Skip(long bytes)
         {

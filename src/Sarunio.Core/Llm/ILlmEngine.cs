@@ -28,6 +28,12 @@ public sealed record LlmOptions(string ModelPath, ModelSettings Settings, int Co
     /// <summary>How long it may think before an answer, already decided; see <see cref="ModelSettings.ThinkingTokensFor"/>.</summary>
     public int ThinkingTokens { get; init; }
 
+    /// <summary>What suits the model when its file has no chat template, or one that the engine cannot read. Null when that is not known.</summary>
+    public ChatFormat? Format { get; init; }
+
+    /// <summary>The file has no chat template, so <see cref="Format"/> counts from the start.</summary>
+    public bool NeedsFormat { get; init; }
+
     /// <summary>True when the processor has next to nothing to do, so its cores can be left to the voice.</summary>
     public bool IsEntirelyOnGpu { get; init; }
 
@@ -49,7 +55,7 @@ public interface ILlmEngine : IAsyncDisposable
 
     Task LoadAsync(LlmOptions options, CancellationToken ct);
 
-    /// <summary>Streams the reply in small pieces. Cancelling stops the model right away.</summary>
+    /// <summary>Streams the reply in small pieces, without thoughts and marks; see <see cref="TurnMarkers"/>. Cancelling stops the model right away.</summary>
     IAsyncEnumerable<string> StreamReplyAsync(IReadOnlyList<ChatMessage> messages, SamplerSettings sampler, CancellationToken ct);
 
     /// <summary>Writes one complete answer that matches a JSON schema. An answer that hit the length limit may be cut off.</summary>
