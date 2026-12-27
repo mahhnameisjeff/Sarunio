@@ -62,23 +62,25 @@ public static partial class ScenePrompter
         {
           "type": "object",
           "properties": {
+            "framing": { "type": "string", "maxLength": 200 },
             "background": { "type": "string", "maxLength": 200 },
             "expression": { "type": "string", "maxLength": 200 },
             "clothes": { "type": "string", "maxLength": 200 },
             "person": { "type": "string", "maxLength": 200 },
             "style": { "type": "string", "maxLength": 200 }
           },
-          "required": ["background", "expression", "clothes", "person", "style"], "additionalProperties": false
+          "required": ["framing", "background", "expression", "clothes", "person", "style"], "additionalProperties": false
         }
         """;
 
     private const string LookInstructions = """
         You sort the description of a character into parts, for an image generator. Write JSON with short phrases in English, separated by commas, no full sentences and no names. Keep the words of the description, and put each phrase into one part only.
+        - framing: how the picture is framed and taken, such as "portrait", "close-up", "head and shoulders", "from the side", "looking at the viewer" or "studio background". It was for that one picture, so leave it out of all other parts. Else empty.
         - background: the place, the things around them, the time of day and the light.
         - expression: their expression, mood and pose, such as "slight smile".
         - clothes: what they wear.
         - person: what stays the same wherever they are and however they feel: gender, age, build, hair, eyes, skin, distinguishing marks. For a creature, say what it is.
-        - style: the kind of picture, such as "natural photo" or "digital painting".
+        - style: the kind of picture, such as "natural photo" or "digital painting", never "portrait".
         Where it says nothing about the person, the clothes or the style, choose what fits the character. Leave the background empty when no place is named.
         """;
 
@@ -143,6 +145,7 @@ public static partial class ScenePrompter
 
         The user has wishes for the picture. They count more than everything else, so let nothing in the other parts contradict them.
         - wished: everything the wishes ask to see, complete and with its colours: things, animals, clothes, weather, light. Leave out the framing, which belongs in shot. Do not repeat it in the other parts.
+        - shot: when the wishes say how much is seen, or from where, such as "full body", "from behind" or "from above", exactly that.
         - withoutCharacter: true only when the wishes ask for a picture in which {{char}} is not to be seen, else false.
         - style: the kind of picture, such as "pencil drawing", only when the wishes name one, else empty.
         """;
@@ -171,23 +174,30 @@ public static partial class ScenePrompter
         var scene = await AskAsync<Scene>(engine, BuildRequest(character, userName, look, notes, recent, wishes, contextSize, aboutUser, isSent), hasWishes ? WishedSchema : Schema,
             sampler with { Temperature = Math.Min(sampler.Temperature, 0.7) }, ct).ConfigureAwait(false);
 
-        // The expression of the portrait belongs to another moment.
+        // Whoever asks a character for a photo means any picture, so one that is painted stays painted.
+        string Named(string part) => isSent ? Keep(part, p => AnyPicture().Replace(p, "")) : part;
+
         var said = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var shot = Clean(scene.Shot, said, MostOfShot);
-        var wished = Clean(scene.Wished, said);
+        var wished = Clean(Named(LongestAnswer.TakePhrases(scene.Wished, MostOfPart)), said);
         var clothes = scene.WithoutCharacter ? "" : Clean(FirstNamed(scene.Clothes, look.Clothes), said);
-        var person = scene.WithoutCharacter ? "" : Join(Clean(look.Person, [.. said, .. Split(look.Expression)]), clothes, Clean(look.Marks, said));
+        var person = scene.WithoutCharacter ? "" : Join(Clean(look.Person, [.. said]), clothes, Clean(look.Marks, said));
         var action = Clean(scene.Action, said);
         var others = Clean(string.Join(',', scene.Others.Split(',').Where(p => !Nobody().IsMatch(p))), said);
-        var place = Clean(scene.WithoutCharacter ? scene.Place : FirstNamed(scene.Place, look.Background), said);
+
+        // The place of the portrait is only for a moment that names none. A wished place is among the wishes, and must not get another one beside it.
+        var place = Clean(scene.WithoutCharacter || wished.Length > 0 ? scene.Place : FirstNamed(scene.Place, look.Background), said);
         var happens = Join(action, others, place);
         if (Join(wished, happens).Length == 0)
         {
             throw NotFinished(null);
         }
 
+        // Models leave a wished kind of picture among the wishes now and then. What the character said is no wish.
+        var style = FirstNamed(Named(scene.Style), NamesPicture(isSent ? "" : wishes, wished, Named(scene.Shot)) ? "" : FirstNamed(look.Style, scene.Style));
+
         // Image models follow the first words most, and what the user asked for must not get lost.
-        var prompt = Join(shot, wished, person, happens, Clean(FirstNamed(scene.Style, look.Style), said));
+        var prompt = Join(shot, wished, person, happens, Clean(style, said));
 
         // With the name, so the character recognises itself. When it gets long, what happens matters more than what it knows of itself.
         string Show(string looks) => Join(looks.Length > 0 ? $"{character.Name} ({looks})" : "", wished, happens);
@@ -197,7 +207,7 @@ public static partial class ScenePrompter
             shows = Show(clothes);
         }
 
-        return new SceneDescription(prompt, Cut(shows, MostShownCharacters, keepsEnd: false), !scene.WithoutCharacter, IsCloseUp(scene.Shot));
+        return new SceneDescription(prompt, Cut(shows, MostShownCharacters, keepsEnd: false), !scene.WithoutCharacter, IsCloseUp(scene.Shot) && !OtherSide().IsMatch(wished));
     }
 
     /// <summary>What the character looks like in the portrait, part by part, with what the user has changed out of character.</summary>
@@ -211,7 +221,7 @@ public static partial class ScenePrompter
             looks = FirstNamed(LongestAnswer.TakePhrases(changed.Looks, MostOfLooks), looks);
         }
 
-        return await AskAsync<KnownLook>(engine, BuildLookRequest(character, userName, looks), LookSchema, exact, ct).ConfigureAwait(false);
+        return WithoutPortrait(await AskAsync<KnownLook>(engine, BuildLookRequest(character, userName, looks), LookSchema, exact, ct).ConfigureAwait(false));
     }
 
     private static async Task<T> AskAsync<T>(ILlmEngine engine, IReadOnlyList<ChatMessage> request, string schema, SamplerSettings sampler, CancellationToken ct)
@@ -230,14 +240,20 @@ public static partial class ScenePrompter
     private static EngineException NotFinished(Exception? e) =>
         new("The chat model did not finish describing the scene. Try again.", e) { Plain = "What is happening could not be described. Try again." };
 
-    /// <summary>Whether a shot shows about as much of a person as a portrait does. "Medium close-up" does, "full body portrait" does not.</summary>
-    public static bool IsCloseUp(string shot) => CloseShot().IsMatch(shot) && !FarShot().IsMatch(shot);
+    /// <summary>
+    /// Whether a shot shows about as much of a person as a portrait does, and the same side. "Medium close-up" does, "full body
+    /// portrait" and "close-up from behind" do not.
+    /// </summary>
+    public static bool IsCloseUp(string shot) => CloseShot().IsMatch(shot) && !FarShot().IsMatch(shot) && !OtherSide().IsMatch(shot);
 
     [GeneratedRegex(@"\b(?:close[- ]?up|portrait|head[- ]?shot|head and shoulders|bust|selfie)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CloseShot();
 
     [GeneratedRegex(@"\b(?:full[- ]?(?:body|length|figure)|whole body|head to toe|wide|long shot|far|distan(?:t|ce)|knees?|waist)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FarShot();
+
+    [GeneratedRegex(@"\b(?:from (?:the )?(?:behind|back|side)(?=\s*(?:[,.;]|\z))|(?:back|rear|side|profile) view|side profile|in profile|over[- ]the[- ]shoulder (?:shot|view)|back of (?:the |her |his |their )?head)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OtherSide();
 
     private static string FirstNamed(string first, string second) => Clean(first, []).Length > 0 ? first : second;
 

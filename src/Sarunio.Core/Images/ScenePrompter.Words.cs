@@ -98,7 +98,7 @@ public static partial class ScenePrompter
 
         // The portrait's own style would make a painting of an old photo.
         var prompt = Join(kind, shot, subject, person, action, person.Length > 0 && user.Length > 0 ? "beside a second person: " + user : user, others, place, CleanSeen(picture.Light, said),
-            kind.Length > 0 ? "" : Clean(look.Style, said));
+            kind.Length > 0 || NamesPicture(words, picture.Subject, picture.Shot) ? "" : Clean(look.Style, said));
 
         // Who is in it comes early: after a long list of scratches and stains, the character did not recognise itself.
         string Show(string looks) => Join(kind.Split(',')[0], picture.HasCharacter ? looks.Length > 0 ? $"{character.Name} ({looks})" : character.Name : "", picture.HasUser ? userName : "", action, subject, others, place);

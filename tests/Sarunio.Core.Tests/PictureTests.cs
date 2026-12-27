@@ -283,7 +283,7 @@ public sealed class PictureTests : IDisposable
         var look = await FindLookAsync(engine, Shopping);
 
         Assert.Equal((3, "woman, short red hair", "red dress", "", "digital painting"), (look.Count, look.Person, look.Clothes, look.Marks, look.Style));
-        Assert.Contains("person: woman, red braid, slight smile\nclothes: leather coat\nmarks: (nothing)\n\nThen this was said:\nMira: Sit down.\n(This happens now.", engine.Asked[1].Request);
+        Assert.Contains("person: woman, red braid\nclothes: leather coat\nmarks: (nothing)\n\nThen this was said:\nMira: Sit down.\n(This happens now.", engine.Asked[1].Request);
         Assert.EndsWith("Mira: Don't stare.\n\nWhat does Mira look like now?", engine.Asked[1].Request);
         Assert.DoesNotContain("{{", engine.Asked[1].Request);
 
@@ -462,7 +462,7 @@ public sealed class PictureTests : IDisposable
         // The scenario only tells the period. Seen by the last question, it became the place of every picture.
         Assert.Contains("A tavern back room at night.\nWhat one sees there: leather coat, market square, noon", engine.Asked[1].Request);
         Assert.DoesNotContain("tavern", engine.Asked[2].Request);
-        Assert.Contains("Period: age of sail, harbour town\nLooks of Mira: woman, red braid, slight smile\nLooks of Peter: not known", engine.Asked[2].Request);
+        Assert.Contains("Period: age of sail, harbour town\nLooks of Mira: woman, red braid\nLooks of Peter: not known", engine.Asked[2].Request);
         Assert.Contains("The user asks for this picture: \"old photo of Mira\"", engine.Asked[2].Request);
         Assert.DoesNotContain("{{", string.Concat(engine.Asked.Select(a => a.Request)));
     }
@@ -486,8 +486,8 @@ public sealed class PictureTests : IDisposable
         Assert.Contains("Looks of Peter: \"I have a grey beard.\"", engine.Asked[2].Request);
         Assert.Contains("Period: present day", engine.Asked[2].Request);
         // Without an answer about the character, the looks of the portrait count.
-        Assert.StartsWith("wide shot, two friends, woman, red braid, slight smile, dancing, beside a second person: man, grey beard", picture.Prompt);
-        Assert.StartsWith("Mira (woman, red braid, slight smile), Peter, dancing, two friends", picture.Shows);
+        Assert.StartsWith("wide shot, two friends, woman, red braid, dancing, beside a second person: man, grey beard", picture.Prompt);
+        Assert.StartsWith("Mira (woman, red braid), Peter, dancing, two friends", picture.Shows);
 
         engine = new FakeWriter(MiraLook, "{}", both);
         await FromWordsAsync(engine, "us", "I have a grey beard.", Mira with { KnowsAboutUser = false });

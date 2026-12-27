@@ -26,12 +26,16 @@ public sealed record KnownLook
     /// <summary>What is on them for a while, such as mud or a bandage.</summary>
     public string Marks { get; init; } = "";
 
+    /// <summary>Of the portrait, such as "close-up". Asked for only to keep it out of the other parts.</summary>
+    public string Framing { get; init; } = "";
+
     /// <summary>Of the portrait. Asked for only to keep it out of the other parts.</summary>
     public string Expression { get; init; } = "";
 
     /// <summary>Of the portrait.</summary>
     public string Background { get; init; } = "";
 
+    /// <summary>The kind of picture, which scenes share with the portrait unless the user wishes for another one.</summary>
     public string Style { get; init; } = "";
 }
 
@@ -85,7 +89,7 @@ public static partial class ScenePrompter
         IReadOnlyList<ChatMessage> messages, KnownLook? known, int contextSize, CancellationToken ct)
     {
         var origin = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', [looks, .. string.IsNullOrWhiteSpace(looks) ? new[] { character.Persona } : [], .. character.Changes]))));
-        var look = known?.Origin == origin && known.Count <= messages.Count ? known
+        var look = known?.Origin == origin && known.Count <= messages.Count ? WithoutPortrait(known)
             : await SortLookAsync(engine, sampler, character, userName, looks, ct).ConfigureAwait(false) with { Origin = origin };
 
         // Before the user has said anything, nothing has happened.
