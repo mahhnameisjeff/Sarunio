@@ -190,6 +190,60 @@ public class ImageCompanionTests
         Assert.Equal(form is null ? null : $"“words.safetensors” is compressed as “{form}”, which the image engine cannot read. Take the file in another form, such as GGUF, int8 or bf16, and choose it on the Models screen.", problem);
     }
 
+    /// <summary>The names are from real files. All VAEs have to pass, however strange.</summary>
+    [Theory]
+    [InlineData(null, "bn.running_mean", "decoder.conv_in.weight", "encoder.quant_conv.weight")]
+    [InlineData(null, "decoder.up_blocks.0.resnets.0.conv1.weight", "encoder.down_blocks.0.resnets.0.conv1.weight")]
+    [InlineData(null, "conv1.weight", "decoder.middle.0.residual.0.gamma", "decoder.upsamples.0.residual.0.gamma")]
+    [InlineData(null, "pipeline.blocks.0.x", "pipeline.t_embedder.mlp.0.weight", "pipeline.y_embedder.x", "student.dconv_encoder.x")]
+    [InlineData(null, "decoder.mask_token", "decoder.transformer_blocks.0.x", "encoder.down.0.x")]
+    [InlineData(null, "model.diffusion_model.input_blocks.0.0.weight", "first_stage_model.decoder.conv_in.weight", "cond_stage_model.transformer.text_model.embeddings.token_embedding.weight")]
+    [InlineData("a text encoder, not a VAE", "model.language_model.embed_tokens.weight", "model.visual.blocks.0.x")]
+    [InlineData("a text encoder, not a VAE", "text_model.embeddings.token_embedding.weight", "text_model.encoder.layers.0.x")]
+    [InlineData("a text encoder, not a VAE", "shared.weight", "encoder.block.0.x")]
+    [InlineData("a model that draws, not a VAE", "double_blocks.0.img_attn.qkv.weight", "img_in.weight")]
+    [InlineData("a LoRA, not a VAE", "diffusion_model.double_blocks.0.img_attn.qkv.lora_down.weight")]
+    [InlineData("only a tiny VAE for quick previews (TAE)", "decoder.layers.1.weight", "encoder.layers.0.weight")]
+    [InlineData("only a tiny VAE for quick previews (TAE)", "decoder.1.weight", "decoder.3.conv.0.weight")]
+    [InlineData("only a tiny VAE for quick previews (TAE)", "1.weight", "3.conv.0.weight")]
+    [InlineData("only a tiny VAE for quick previews (TAE)", "extra_decoder.weight", "tiny_vae.decoder.layers.0.weight")]
+    public void Vae_IsNotAnotherFileBesideIt(string? other, params string[] names)
+    {
+        using var files = new TestModelFiles();
+        var vaes = new[]
+        {
+            files.WriteSafetensors("some.safetensors", JsonSerializer.Serialize(names.ToDictionary(n => n, _ => new { dtype = "F16", shape = new[] { 8 }, data_offsets = new[] { 0, 16 } })), 16),
+            files.WriteGguf("some.gguf", new Dictionary<string, object>(), [.. names.Select(n => (n, new long[] { 8 }, 16))]),
+        };
+        foreach (var vae in vaes)
+        {
+            var name = Path.GetFileName(vae);
+            var flux = Shape(ImageModelFamily.Flux3);
+            Assert.Equal(other is null ? null : $"“{name}” is {other}. This image model needs the VAE of FLUX.2, which makes the finished picture. Choose that file on the Models screen.",
+                ImageCompanions.FindProblem(flux, Choose(new(), flux, ("vae", vae), ("llm", AnyFile))));
+
+            // It has a VAE inside, and this one would take its place.
+            var whole = Shape(ImageModelFamily.StableDiffusionXl, hasEncoder: true, hasVae: true);
+            Assert.Equal(other is null ? null : $"“{name}” is {other}. Choose a VAE on the Models screen, under Advanced, or take the file away there: the model draws without one.",
+                ImageCompanions.FindProblem(whole, Choose(new(), whole, ("vae", vae))));
+
+            // Made with a tiny one.
+            var sdxs = Shape(ImageModelFamily.StableDiffusion1, hasEncoder: true) with { Contents = "sdxs" };
+            Assert.Equal(other is null || other.Contains("tiny", StringComparison.Ordinal), ImageCompanions.FindProblem(sdxs, Choose(new(), sdxs, ("vae", vae))) is null);
+        }
+    }
+
+    [Fact]
+    public void Vae_ThatCannotBeRead_IsNotCalledWrong()
+    {
+        using var files = new TestModelFiles();
+        var shape = Shape(ImageModelFamily.Flux3);
+        foreach (var vae in new[] { AnyFile, files.Write("empty.pt", []), files.Write("broken.gguf", "GGUF\u0003"u8.ToArray()) })
+        {
+            Assert.Null(ImageCompanions.FindProblem(shape, Choose(new(), shape, ("vae", vae), ("llm", AnyFile))));
+        }
+    }
+
     [Fact]
     public void Tokenizer_IsNotTheSmallFileBesideIt()
     {

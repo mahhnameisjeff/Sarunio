@@ -201,7 +201,7 @@ public static class ImageCompanions
 
         if (NeedsVae(shape) && !chosen.Exists(c => c.IsVae))
         {
-            missing.Add(VaeOf(shape.Family) is { } maker ? $"the VAE of {maker}" : "a VAE");
+            missing.Add(NameOfVae(shape));
         }
 
         // One of several may be enough, so whoever chose one is believed.
@@ -231,7 +231,23 @@ public static class ImageCompanions
     /// The image engine does not check whether the files fit: it stops at the first picture.
     /// </summary>
     private static string? FindWrongFile(ImageModelShape shape, ModelSettings settings) =>
-        ListFor(shape, settings).Select(c => PathOf(c, settings)).OfType<string>().Select(FindUnreadable).FirstOrDefault(p => p is not null) ?? FindWrongEncoder(shape, settings) ?? FindWrongTokenizer(shape, settings) ?? FindBlindConnector(shape, settings);
+        FindWrongVae(shape, settings) ?? ListFor(shape, settings).Select(c => PathOf(c, settings)).OfType<string>().Select(FindUnreadable).FirstOrDefault(p => p is not null)
+            ?? FindWrongEncoder(shape, settings) ?? FindWrongTokenizer(shape, settings) ?? FindBlindConnector(shape, settings);
+
+    private static string? FindWrongVae(ImageModelShape shape, ModelSettings settings)
+    {
+        // SDXS is the one model that was made with a tiny VAE.
+        if (PathOf(Vae, settings) is not { } path || VaeFile.FindOther(path, canBeTiny: shape.Contents == "sdxs") is not { } other)
+        {
+            return null;
+        }
+
+        return $"“{Path.GetFileName(path)}” is {other}. " + (NeedsVae(shape)
+            ? $"This image model needs {NameOfVae(shape)}, which makes the finished picture. Choose that file on the Models screen."
+            : "Choose a VAE on the Models screen, under Advanced, or take the file away there: the model draws without one.");
+    }
+
+    private static string NameOfVae(ImageModelShape shape) => VaeOf(shape.Family) is { } maker ? $"the VAE of {maker}" : "a VAE";
 
     private static string? FindUnreadable(string path)
     {
