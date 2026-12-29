@@ -52,6 +52,13 @@ public sealed class PartInstaller(string root)
             _ when hardware.Gpus.Any(g => g.SupportsCuda) => "The NVIDIA card of this PC is not the one that is used.",
             _ => "Only for NVIDIA graphics cards.",
         },
+        PartNeed.Rocm => MemoryBudget.ChooseGpuForSetup(hardware) switch
+        {
+            { IsRdna4: true } when hardware.Rocm is not null => null,
+            { IsRdna4: true } => "Needs AMD's HIP SDK. Sarunio does not install it: you get it from AMD's website.",
+            _ when hardware.Gpus.Any(g => g.IsRdna4) => "The Radeon RX 9000 card of this PC is not the one that is used.",
+            _ => "Only for graphics cards of the Radeon RX 9000 series.",
+        },
         PartNeed.Vulkan when !hardware.Gpus.Any(g => g.SupportsVulkan) => "Needs a graphics card with a Vulkan driver.",
         _ => null,
     };

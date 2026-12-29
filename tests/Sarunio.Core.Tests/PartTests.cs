@@ -167,25 +167,25 @@ public sealed class PartTests : IDisposable
     public async Task ShippedParts_ExplainThemselves_AndKnowWhomTheySuit()
     {
         var catalog = await StarterCatalog.LoadAsync(AppFolders.Starter, Ct);
-        Assert.Equal(["cuda", "portraits", "piper", "moods", "audio-engine", "remembering"], catalog.Parts.Select(p => p.Id));
+        Assert.Equal(["cuda", "portraits", "portraits-rocm", "piper", "moods", "audio-engine", "remembering"], catalog.Parts.Select(p => p.Id));
         Assert.All(catalog.Parts, p =>
         {
             Assert.True(p.What.EndsWith('.') && p.Why.EndsWith('.') && p.License.Length > 0 && p.Page is not null && (p.UnpackedBytes > 0 || p.IsOnlyModels), p.Id);
             Assert.All(p.Archives, a => Assert.Equal((64, true), (a.Sha256.Length, a.Take.Count > 0 || a.Root.Length > 0)));
         });
-        Assert.Contains(catalog.ModelsOf(catalog.Parts[2]), m => m.Companions.Count == 1);
+        Assert.Contains(catalog.ModelsOf(catalog.Parts[3]), m => m.Companions.Count == 1);
 
         var cuda = catalog.Parts[0];
         Assert.Null(PartInstaller.ExplainUnsuitable(cuda, Pc(new GpuInfo("GeForce", 1, new Version(1, 3), new Version(13, 0), 1, 1))));
         Assert.Contains("too old", PartInstaller.ExplainUnsuitable(cuda, Pc(new GpuInfo("GeForce", 1, new Version(1, 3), new Version(11, 8), 1, 1))));
         Assert.Contains("Only for NVIDIA", PartInstaller.ExplainUnsuitable(cuda, Pc(new GpuInfo("Radeon", 1, new Version(1, 3), null, 1, 1))));
         Assert.Contains("Vulkan", PartInstaller.ExplainUnsuitable(catalog.Parts[1], Pc()));
-        Assert.Null(PartInstaller.ExplainUnsuitable(catalog.Parts[2], Pc()));
-        Assert.Contains("Vulkan", PartInstaller.ExplainUnsuitable(catalog.Parts[3], Pc()));
-        Assert.Equal(2, catalog.ModelsOf(catalog.Parts[3]).Count(m => m.Role == ModelRole.Tts));
+        Assert.Null(PartInstaller.ExplainUnsuitable(catalog.Parts[3], Pc()));
+        Assert.Contains("Vulkan", PartInstaller.ExplainUnsuitable(catalog.Parts[4], Pc()));
+        Assert.Equal(2, catalog.ModelsOf(catalog.Parts[4]).Count(m => m.Role == ModelRole.Tts));
 
         // Runs on the processor with the chat engine that comes with the app, so it suits every PC.
-        var remembering = catalog.Parts[5];
+        var remembering = catalog.Parts[6];
         Assert.True(remembering.IsOnlyModels && remembering.IsSuggested);
         Assert.Null(PartInstaller.ExplainUnsuitable(remembering, Pc()));
         var model = Assert.Single(catalog.ModelsOf(remembering));

@@ -95,6 +95,9 @@ public enum PartNeed
     Nothing,
     Vulkan,
     Cuda,
+
+    /// <summary>See <see cref="HardwareInfo.Rocm"/>.</summary>
+    Rocm,
 }
 
 /// <summary>The question in Setup that decides whether a part comes along; see <see cref="SetupAnswers"/>.</summary>

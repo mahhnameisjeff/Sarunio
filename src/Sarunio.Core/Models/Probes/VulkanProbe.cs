@@ -2,6 +2,11 @@ using System.Runtime.InteropServices;
 
 namespace Sarunio.Core.Models.Probes;
 
+/// <param name="Index">Its place in the list of the driver.</param>
+/// <param name="IsIntegrated">It is a part of the processor.</param>
+/// <param name="IsRdna4">See <see cref="GpuInfo.IsRdna4"/>.</param>
+internal sealed record VulkanDevice(Version Version, int Index, bool IsIntegrated, bool IsRdna4);
+
 /// <summary>Finds which adapters have a Vulkan driver. Returns nothing when Vulkan is not installed.</summary>
 internal static unsafe class VulkanProbe
 {
@@ -12,6 +17,13 @@ internal static unsafe class VulkanProbe
     private const int StructureTypePhysicalDeviceIdProperties = 1000071004;
     private const uint ApiVersion11 = (1u << 22) | (1u << 12);
     private const int IntegratedGpu = 1;
+    private const uint Amd = 0x1002;
+
+    /// <summary>
+    /// Of the cards from AMD, those with RDNA4 are the first that calculate with numbers of 8 bits. The engines tell them from
+    /// older ones by this too.
+    /// </summary>
+    private const string SmallNumbers = "VK_EXT_shader_float8";
 
     [StructLayout(LayoutKind.Sequential)]
     private struct ApplicationInfo
@@ -48,6 +60,7 @@ internal static unsafe class VulkanProbe
         [FieldOffset(0)] public int Type;
         [FieldOffset(8)] public void* Next;
         [FieldOffset(16)] public uint ApiVersion;
+        [FieldOffset(24)] public uint Vendor;
         [FieldOffset(32)] public int DeviceType;
     }
 
@@ -60,10 +73,17 @@ internal static unsafe class VulkanProbe
         [FieldOffset(60)] public uint DeviceLuidValid;
     }
 
-    /// <returns>The version of each, its place in the list of the driver, and whether it is a part of the processor.</returns>
-    public static IReadOnlyDictionary<long, (Version Version, int Index, bool IsIntegrated)> GetDevicesByLuid()
+    /// <summary>VkExtensionProperties.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ExtensionProperties
     {
-        var versions = new Dictionary<long, (Version, int, bool)>();
+        public fixed byte Name[256];
+        public uint Version;
+    }
+
+    public static IReadOnlyDictionary<long, VulkanDevice> GetDevicesByLuid()
+    {
+        var versions = new Dictionary<long, VulkanDevice>();
         try
         {
             var application = new ApplicationInfo { Type = StructureTypeApplicationInfo, ApiVersion = ApiVersion11 };
@@ -110,7 +130,7 @@ internal static unsafe class VulkanProbe
         }
     }
 
-    private static void AddDevice(nint device, int index, Dictionary<long, (Version Version, int Index, bool IsIntegrated)> versions)
+    private static void AddDevice(nint device, int index, Dictionary<long, VulkanDevice> versions)
     {
         var id = new PhysicalDeviceIdProperties { Type = StructureTypePhysicalDeviceIdProperties };
         var properties = new PhysicalDeviceProperties2 { Type = StructureTypePhysicalDeviceProperties2, Next = &id };
@@ -124,8 +144,36 @@ internal static unsafe class VulkanProbe
         var version = DecodeVersion(properties.ApiVersion);
         if (!versions.TryGetValue(id.DeviceLuid, out var known) || version > known.Version)
         {
-            versions[id.DeviceLuid] = (version, index, properties.DeviceType == IntegratedGpu);
+            versions[id.DeviceLuid] = new(version, index, properties.DeviceType == IntegratedGpu, properties.Vendor == Amd && Offers(device, SmallNumbers));
         }
+    }
+
+    private static bool Offers(nint device, string extension)
+    {
+        uint count = 0;
+        if (NativeMethods.vkEnumerateDeviceExtensionProperties(device, null, ref count, null) != Success || count == 0)
+        {
+            return false;
+        }
+
+        var offered = new ExtensionProperties[count];
+        fixed (ExtensionProperties* first = offered)
+        {
+            if (NativeMethods.vkEnumerateDeviceExtensionProperties(device, null, ref count, first) != Success)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < count; i++)
+            {
+                if (Marshal.PtrToStringUTF8((nint)first[i].Name) == extension)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Unpacks VK_MAKE_API_VERSION: 3 bits variant, 7 bits major, 10 bits minor, 12 bits patch.</summary>

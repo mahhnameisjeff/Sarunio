@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Sarunio.Core;
+using Sarunio.Core.Models;
 using Sarunio.Drawing;
 
 namespace Sarunio.Backends.StableDiffusion;
@@ -28,8 +29,9 @@ internal sealed class DrawingProcess : IDisposable
 
     /// <param name="folder">The folder with the program.</param>
     /// <param name="library">The folder with the library, which looks for its other parts where the program was started.</param>
+    /// <param name="variables">For the program alone, in addition to those of the app.</param>
     /// <exception cref="Win32Exception">The program is missing, or Windows refused.</exception>
-    public DrawingProcess(string folder, string library)
+    public DrawingProcess(string folder, string library, IReadOnlyDictionary<string, string>? variables = null)
     {
         _process = new Process
         {
@@ -44,6 +46,11 @@ internal sealed class DrawingProcess : IDisposable
                 StandardErrorEncoding = Encoding.UTF8,
             },
         };
+        foreach (var (name, value) in variables ?? new Dictionary<string, string>())
+        {
+            _process.StartInfo.Environment[name] = value;
+        }
+
         try
         {
             _process.Start();
@@ -74,11 +81,14 @@ internal sealed class DrawingProcess : IDisposable
     /// <summary>False once it has stopped, by itself or because it was cancelled. Then it takes a new one.</summary>
     public bool IsAlive => !_process.HasExited;
 
+    /// <param name="rocm">The card and the toolkit for an engine that needs them; null for the usual one.</param>
     /// <exception cref="DrawingFailedException">The model could not be loaded.</exception>
-    public Task LoadAsync(string library, IReadOnlyDictionary<string, object> options, CancellationToken ct) => AskAsync(writer =>
+    public Task LoadAsync(string library, RocmCard? rocm, IReadOnlyDictionary<string, object> options, CancellationToken ct) => AskAsync(writer =>
     {
         writer.Write((byte)MessageKind.Load);
         writer.Write(library);
+        writer.Write(rocm?.Folder ?? "");
+        writer.Write(rocm?.Name ?? "");
         writer.WriteOptions(options);
     }, null, ct);
 

@@ -30,5 +30,8 @@ public sealed class StableDiffusionBackend : IImageBackendFactory
 
     public bool CanLoad(ModelFileInfo file) => file.Image is not null;
 
-    public IImageGenerator CreateEngine() => new StableDiffusionEngine();
+    /// <summary>Folders of engines that did not work on this PC. Until the app starts again, the usual one draws.</summary>
+    private readonly HashSet<string> _failed = [];
+
+    public IImageGenerator CreateEngine() => new StableDiffusionEngine(_failed);
 }

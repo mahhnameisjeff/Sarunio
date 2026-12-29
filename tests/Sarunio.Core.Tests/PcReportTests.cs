@@ -130,6 +130,12 @@ public class PcReportTests
 
             """.ReplaceLineEndings("\n"), PcReport.Write(facts));
 
+        // The folder may have a name in it, so it stays out.
+        var radeon = new HardwareInfo("CPU", 16, 32 * gb, 20 * gb, [new("AMD Radeon RX 9070 XT", 1, new(1, 4), null, 16 * gb, null) { IsRdna4 = true }]) { RocmFolder = @"C:\Vera\bin" };
+        var toolkit = PcReport.Write(facts with { Hardware = radeon });
+        Assert.Contains("driver unknown, AMD's toolkit is installed\n", toolkit);
+        Assert.DoesNotContain("Vera", toolkit);
+
         var none = PcReport.Write(facts with { Hardware = hardware with { Gpus = [] }, Engines = [], Runs = [], Problems = [], Waits = [] });
         Assert.Contains("None, so the processor does the work", none);
         Assert.Contains("It is not installed", none);

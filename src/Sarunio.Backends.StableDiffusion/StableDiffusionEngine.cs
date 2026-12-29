@@ -12,7 +12,8 @@ namespace Sarunio.Backends.StableDiffusion;
 /// Draws with stable-diffusion.cpp in a program of its own; see <see cref="DrawingProcess"/>. Options have the names of its C
 /// interface.
 /// </summary>
-internal sealed class StableDiffusionEngine : IImageGenerator
+/// <param name="failed">Folders of engines that are not to be tried again; shared by all engines, of which only one is there at a time.</param>
+internal sealed class StableDiffusionEngine(ISet<string> failed) : IImageGenerator
 {
     /// <summary>Smaller tiles change the colours more.</summary>
     private const int TileSize = 512;
@@ -20,6 +21,7 @@ internal sealed class StableDiffusionEngine : IImageGenerator
     private readonly SemaphoreSlim _gate = new(1, 1);
     private ImageModelOptions? _options;
     private DrawingProcess? _process;
+    private DrawingLibrary? _library;
 
     public IReadOnlyList<FaceWay> FaceWays { get; private set; } = [];
 
@@ -60,7 +62,17 @@ internal sealed class StableDiffusionEngine : IImageGenerator
                 await StartAsync(options, ct).ConfigureAwait(false);
             }
 
-            var picture = await _process!.DrawAsync(CreateRequest(request, VersionOf(options), options.Settings.AddOns), progress, ct).ConfigureAwait(false);
+            var wanted = CreateRequest(request, VersionOf(options), options.Settings.AddOns);
+            Picture picture;
+            try
+            {
+                picture = await _process!.DrawAsync(wanted, progress, ct).ConfigureAwait(false);
+            }
+            catch (DrawingFailedException e) when (_library is { Rocm: not null })
+            {
+                picture = await DrawWithoutRocmAsync(_library.Folder, options, wanted, e, progress, ct).ConfigureAwait(false);
+            }
+
             progress?.Report(1);
             return await Task.Run(() => PngEncoder.Encode(picture.Pixels, picture.Width, picture.Height), ct).ConfigureAwait(false);
         }
@@ -89,16 +101,64 @@ internal sealed class StableDiffusionEngine : IImageGenerator
         }
     }
 
+    /// <summary>
+    /// The engine for AMD's toolkit stopped or could not draw this. When the usual one can, it draws from now on. That goes for a
+    /// lack of memory too, because the two do not need the same amount.
+    /// </summary>
+    private async Task<Picture> DrawWithoutRocmAsync(string folder, ImageModelOptions options, Dictionary<string, object> wanted, DrawingFailedException problem, IProgress<double>? progress, CancellationToken ct)
+    {
+        DebugLog.Write("Pictures", "The engine for AMD's toolkit could not draw, so the usual one does", problem.Message);
+        failed.Add(folder);
+        try
+        {
+            await StartAsync(options, ct).ConfigureAwait(false);
+            var picture = await _process!.DrawAsync(wanted, progress, ct).ConfigureAwait(false);
+            RunNotes.AddBreakdown(RocmName, [problem.Message]);
+            return picture;
+        }
+        catch
+        {
+            // It was not at fault.
+            failed.Remove(folder);
+            throw;
+        }
+    }
+
     private async Task StartAsync(ImageModelOptions options, CancellationToken ct)
     {
         var parameters = CreateParameters(options);
         await StopAsync().ConfigureAwait(false);
-        var library = FindLibrary()
-            ?? throw new EngineException("The engine that draws is not there. Remove \"Draw portraits\" on the Settings screen and add it again.") { IsMissingPart = true };
+        var libraries = ListLibraries(options.Rocm, failed);
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                await StartAsync(libraries[i], parameters, ct).ConfigureAwait(false);
+
+                // The model is fine, so the others were at fault.
+                failed.UnionWith(libraries.Take(i).Select(l => l.Folder));
+                return;
+            }
+            catch (EngineException e) when (i + 1 < libraries.Count)
+            {
+                DebugLog.Write("Pictures", "The engine for AMD's toolkit did not start, so the usual one is tried", e.Message);
+                RunNotes.AddFailedStart(RocmName, [e.Message]);
+            }
+        }
+    }
+
+    private async Task StartAsync(DrawingLibrary library, Dictionary<string, object> parameters, CancellationToken ct)
+    {
+        _library = library;
         try
         {
-            _process = await Task.Run(() => new DrawingProcess(ProgramFolder, library), ct).ConfigureAwait(false);
-            await _process.LoadAsync(library, parameters, ct).ConfigureAwait(false);
+            _process = await Task.Run(
+                () => new DrawingProcess(ProgramFolder, library.Folder, library.Rocm is { } rocm ? RocmLibraries.Prepare(library.Folder, rocm.Folder) : null), ct).ConfigureAwait(false);
+            await _process.LoadAsync(library.Folder, library.Rocm, parameters, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (library.Rocm is not null && e is IOException or UnauthorizedAccessException)
+        {
+            throw new EngineException($"The engine for AMD's toolkit could not be prepared: {e.Message}", e);
         }
         catch (Win32Exception e)
         {
@@ -120,8 +180,27 @@ internal sealed class StableDiffusionEngine : IImageGenerator
         }
     }
 
+    /// <summary>For the report about this PC.</summary>
+    private const string RocmName = "The drawing engine (rocm)";
+
     /// <summary>The folder with the library, an optional part of the app. Null when there is none.</summary>
-    internal static string? FindLibrary() => AppFolders.ListTools("stable-diffusion").FirstOrDefault(folder => File.Exists(Path.Combine(folder, "stable-diffusion.dll")));
+    internal static string? FindLibrary() => FindLibrary("stable-diffusion");
+
+    private static string? FindLibrary(string part) => AppFolders.ListTools(part).FirstOrDefault(folder => File.Exists(Path.Combine(folder, "stable-diffusion.dll")));
+
+    /// <summary>What can draw on this PC, the quickest first. The last one works with every card.</summary>
+    /// <param name="rocm">Null when AMD's toolkit is not there, or not worth it with this card.</param>
+    /// <exception cref="EngineException">There is none.</exception>
+    internal static IReadOnlyList<DrawingLibrary> ListLibraries(RocmCard? rocm, ISet<string> failed)
+    {
+        var usual = FindLibrary()
+            ?? throw new EngineException("The engine that draws is not there. Remove \"Draw portraits\" on the Settings screen and add it again.") { IsMissingPart = true };
+        return rocm is not null && FindLibrary("stable-diffusion-rocm") is { } quicker && !failed.Contains(quicker) ? [new(quicker, rocm), new(usual, null)] : [new(usual, null)];
+    }
+
+    /// <param name="Folder">Where the library is.</param>
+    /// <param name="Rocm">For the one that needs AMD's toolkit; null for the usual one, which needs only the driver.</param>
+    internal sealed record DrawingLibrary(string Folder, RocmCard? Rocm);
 
     internal static Dictionary<string, object> CreateParameters(ImageModelOptions options)
     {

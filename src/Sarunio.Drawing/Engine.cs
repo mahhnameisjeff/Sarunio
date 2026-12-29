@@ -23,10 +23,21 @@ internal sealed unsafe class Engine : IDisposable
     private nint _context;
 
     /// <param name="folder">Where the library is.</param>
-    public Engine(string folder, IReadOnlyDictionary<string, object> options)
+    /// <param name="toolkit">Where the libraries of AMD's toolkit are; empty for an engine that does not need them.</param>
+    /// <param name="card">The name of the card to use with the toolkit; empty leaves the choice to the library.</param>
+    public Engine(string folder, string toolkit, string card, IReadOnlyDictionary<string, object> options)
     {
-        Native.Load(folder);
+        Native.Load(folder, toolkit);
         Native.sd_set_log_callback(&OnLog, null, false);
+        if (card.Length > 0)
+        {
+            // Without a card that it can use, the library would draw on the processor, which takes many minutes, and say nothing.
+            options = new Dictionary<string, object>(options)
+            {
+                ["backend"] = Protocol.FindRocmDevice(ListDevices(), card) ?? throw new DrawingException($"AMD's toolkit does not find {card}."),
+            };
+        }
+
         var native = Native.sd_ctx_opt_create();
         try
         {
@@ -46,6 +57,16 @@ internal sealed unsafe class Engine : IDisposable
 
         // Without a callback it writes a progress bar to the terminal, which is not there.
         Check(Native.sd_ctx_set_progress_callback(_context, &OnProgress, null, null));
+    }
+
+    private static string ListDevices()
+    {
+        var bytes = new byte[Native.sd_list_devices(null, 0) + 1];
+        fixed (byte* first = bytes)
+        {
+            Native.sd_list_devices(first, (nuint)bytes.Length);
+            return Marshal.PtrToStringUTF8((nint)first) ?? "";
+        }
     }
 
     public Picture Draw(IReadOnlyDictionary<string, object> options, Action<double> report)

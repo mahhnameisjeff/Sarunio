@@ -223,7 +223,7 @@ public sealed class FaceKeepingTests
         var library = await ModelLibrary.LoadAsync(AppFolders.Data, BackendRegistry.Discover(AppContext.BaseDirectory), Ct);
         var entry = library.Entries.FirstOrDefault(e => e.Role == ModelRole.Image && File.Exists(e.Source.Path) && ModelFileInspector.InspectAsync(e.Source.Path!, Ct).Result.Image?.Family == ImageModelFamily.Flux2);
         Assert.SkipWhen(entry is null || StableDiffusionEngine.FindLibrary() is null, "The library needs a FLUX.2 model, and the app its engine for pictures.");
-        await using var engine = new StableDiffusionEngine();
+        await using var engine = new StableDiffusionEngine(new HashSet<string>());
         await engine.LoadAsync(new(entry!.Source.Path!, (await ModelFileInspector.InspectAsync(entry.Source.Path!, Ct)).Image!, entry.Settings, UseGpuMemory: true), Ct);
         var request = new ImageRequest("a red fox in the snow") { Seed = 1, Settings = new() { Size = 512, Steps = 4 }, Shape = PictureShape.Square };
 

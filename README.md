@@ -169,6 +169,7 @@ The rest of this list says more about each.
 - Windows 11, 64-bit (x64)
 - A graphics card with 6 GB of memory or more is recommended. It also runs on the processor alone, but more slowly.
   AMD, NVIDIA and Intel cards are all used through Vulkan, which comes with their drivers, but only AMD has been tried so far.
+  On a Radeon RX 9000 card with AMD's HIP SDK installed, Settings can add a second drawing engine made for that SDK.
   If you have another one, you can help: talk with a character for a few minutes, then open an issue here with the report
   from Settings > About > Show report. It holds no conversations, names or folders, and you see all of it before you copy it
 - 2 to 30 GB of disk space for models, depending on what you choose and on the graphics card. For example about 2 GB without a

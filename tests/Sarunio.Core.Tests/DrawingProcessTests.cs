@@ -70,7 +70,7 @@ public sealed class DrawingProcessTests
         var folder = Path.GetDirectoryName(empty.PathOf("x"))!;
         using var process = new DrawingProcess(Folder, folder);
 
-        var failure = await Assert.ThrowsAsync<DrawingFailedException>(() => process.LoadAsync(folder, new Dictionary<string, object>(), Ct));
+        var failure = await Assert.ThrowsAsync<DrawingFailedException>(() => process.LoadAsync(folder, null, new Dictionary<string, object>(), Ct));
         Assert.Contains("stable-diffusion.dll", failure.Message);
         Assert.False(failure.IsOutOfMemory);
         Assert.True(process.IsAlive);

@@ -95,7 +95,11 @@ public static class ImageQualities
 
 /// <param name="Family">Decides the settings that were left open.</param>
 /// <param name="UseGpuMemory">False keeps the model in RAM and moves only what is needed to the GPU, which is slower.</param>
-public sealed record ImageModelOptions(string ModelPath, ImageModelShape Shape, ModelSettings Settings, bool UseGpuMemory);
+public sealed record ImageModelOptions(string ModelPath, ImageModelShape Shape, ModelSettings Settings, bool UseGpuMemory)
+{
+    /// <summary>See <see cref="HardwareInfo.Rocm"/>.</summary>
+    public RocmCard? Rocm { get; init; }
+}
 
 public sealed record ImageRequest(string Prompt)
 {

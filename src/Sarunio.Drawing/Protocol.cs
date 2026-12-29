@@ -3,7 +3,10 @@ namespace Sarunio.Drawing;
 /// <summary>What the app and its drawing program say to each other. This file is part of both.</summary>
 internal enum MessageKind : byte
 {
-    /// <summary>To the program: the folder of the library, then the options of the model.</summary>
+    /// <summary>
+    /// To the program: the folder of the library, the folder with libraries of AMD's toolkit and the name of the card to use with
+    /// it, both empty for Vulkan, then the options of the model.
+    /// </summary>
     Load,
 
     /// <summary>To the program: the options of a picture.</summary>
@@ -152,6 +155,11 @@ internal static class Protocol
 
         return options;
     }
+
+    /// <summary>Finds a card in the list of the library, which has lines like "ROCm0", a tab, and "AMD Radeon Graphics".</summary>
+    /// <returns>What the library calls it, or null.</returns>
+    public static string? FindRocmDevice(string list, string card) => list.Split('\n', StringSplitOptions.TrimEntries).Select(line => line.Split('\t', 2, StringSplitOptions.TrimEntries))
+        .FirstOrDefault(parts => parts.Length == 2 && parts[0].StartsWith("ROCm", StringComparison.OrdinalIgnoreCase) && string.Equals(parts[1], card, StringComparison.OrdinalIgnoreCase))?[0];
 
     /// <summary>Whether the library says, in one of its many ways, that memory ran out.</summary>
     public static bool IsAboutMemory(string text) => text.Split('\n').Any(line =>

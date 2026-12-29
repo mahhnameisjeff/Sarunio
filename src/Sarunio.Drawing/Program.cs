@@ -15,13 +15,13 @@ try
     while (true)
     {
         var kind = (MessageKind)requests.ReadByte();
-        var folder = kind == MessageKind.Load ? requests.ReadString() : "";
+        var (folder, toolkit, card) = kind == MessageKind.Load ? (requests.ReadString(), requests.ReadString(), requests.ReadString()) : ("", "", "");
         var options = requests.ReadOptions();
         try
         {
             if (kind == MessageKind.Load)
             {
-                engine = new Engine(folder, options);
+                engine = new Engine(folder, toolkit, card, options);
                 answers.Write((byte)MessageKind.Loaded);
             }
             else

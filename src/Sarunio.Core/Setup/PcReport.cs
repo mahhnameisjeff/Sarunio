@@ -51,7 +51,7 @@ public static class PcReport
         {
             Line($"  {gpu.Name}{(gpu.Luid == used?.Luid ? ", used for models" : "")}");
             Line($"    {RunNotes.Size((long)gpu.TotalVramBytes)}, {(gpu.FreeVramBytes is { } free ? $"{RunNotes.Size((long)free)} free" : "free memory unknown")}, {(gpu.IsIntegrated ? "part of the processor" : "separate card")}");
-            Line($"    {(gpu.SupportsVulkan ? $"Vulkan {gpu.VulkanVersion}" : "no Vulkan")}, {(gpu.SupportsCuda ? $"CUDA {gpu.CudaVersion}" : "no CUDA")}, driver {gpu.DriverVersion?.ToString() ?? "unknown"}");
+            Line($"    {(gpu.SupportsVulkan ? $"Vulkan {gpu.VulkanVersion}" : "no Vulkan")}, {(gpu.SupportsCuda ? $"CUDA {gpu.CudaVersion}" : "no CUDA")}, driver {gpu.DriverVersion?.ToString() ?? "unknown"}{(hardware.Rocm?.Name == gpu.Name ? ", AMD's toolkit is installed" : "")}");
         }
 
         if (used is null)

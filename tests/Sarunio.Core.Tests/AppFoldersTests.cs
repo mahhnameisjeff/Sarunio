@@ -4,6 +4,7 @@ using Sarunio.Backends.AudioCpp;
 using Sarunio.Backends.SileroVad;
 using Sarunio.Backends.SmartTurn;
 using Sarunio.Backends.StableDiffusion;
+using Sarunio.Core.Images;
 using Sarunio.Core.Models;
 using Sarunio.Core.Setup;
 
@@ -135,6 +136,49 @@ public sealed class AppFoldersTests : IDisposable
 
         (string? Nvidia, string? Amd) Find() => (Full(nvidia), Full(nvidia with { Name = "Radeon", CudaVersion = null }));
         string? Full(GpuInfo gpu) => ServerCommand.FindServers(folders, gpu).FirstOrDefault() is { } path ? Path.GetFullPath(path) : null;
+    }
+
+    /// <summary>The engine for AMD's toolkit is an extra: the usual one has to be there, and takes over.</summary>
+    [Fact]
+    public void Drawing_TriesTheEngineForAmdsToolkitFirst_WhereItHelps()
+    {
+        AppFolders.UseRoot(Own, Program);
+        var card = new RocmCard("Radeon", "sdk");
+        var failed = new HashSet<string>();
+        var quicker = Path.GetDirectoryName(Make(Own, "tools/stable-diffusion-rocm/stable-diffusion.dll"))!;
+        Assert.True(Assert.Throws<EngineException>(() => StableDiffusionEngine.ListLibraries(card, failed)).IsMissingPart);
+
+        var usual = Path.GetDirectoryName(Make(Own, "tools/stable-diffusion/stable-diffusion.dll"))!;
+        Assert.Equal([(quicker, card), (usual, null)], List(card));
+        Assert.Equal([(usual, null)], List(null));
+
+        failed.UnionWith(StableDiffusionEngine.ListLibraries(card, failed).Take(1).Select(l => l.Folder));
+        Assert.Equal([(usual, null)], List(card));
+
+        (string, RocmCard?)[] List(RocmCard? rocm) => [.. StableDiffusionEngine.ListLibraries(rocm, failed).Select(l => (Path.GetFullPath(l.Folder), l.Rocm))];
+    }
+
+    /// <summary>Both are damaged here, so the last word is that of the usual one, and the other is not blamed.</summary>
+    [Fact]
+    public async Task Drawing_GoesOnToTheUsualEngine_WhenTheOneForAmdsToolkitDoesNotStart()
+    {
+        AppFolders.UseRoot(Own, Program);
+        Make(Own, "tools/stable-diffusion-rocm/stable-diffusion.dll");
+        Make(Own, "tools/stable-diffusion/stable-diffusion.dll");
+        Make(Own, "sdk/bin/hipblaslt.dll");
+        var failed = new HashSet<string>();
+        await using var engine = new StableDiffusionEngine(failed);
+        var options = new ImageModelOptions(Make(Own, "model.safetensors"), new ImageModelShape(ImageModelFamily.StableDiffusionXl, true, true), new ModelSettings(), true)
+        {
+            Rocm = new RocmCard("Radeon", Path.Combine(Own, @"sdk\bin")),
+        };
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => engine.LoadAsync(options, Ct));
+
+        Assert.True(File.Exists(Path.Combine(Own, "tools/stable-diffusion-rocm/libhipblaslt.dll")));
+        Assert.Contains(RunNotes.Read().Problems, p => p.What.Contains("(rocm) did not start"));
+        Assert.DoesNotContain("AMD", error.Message);
+        Assert.Empty(failed);
     }
 
     [Fact]

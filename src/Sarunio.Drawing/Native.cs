@@ -66,12 +66,23 @@ internal static unsafe partial class Native
     }
 
     /// <summary>Loads the library and those it needs from its own folder.</summary>
+    /// <param name="toolkit">Another folder for those that are not there; may be empty.</param>
     /// <exception cref="DllNotFoundException">It is missing or damaged.</exception>
-    public static void Load(string folder)
+    public static void Load(string folder, string toolkit)
     {
-        var library = NativeLibrary.Load(Path.Combine(folder, Library + ".dll"), typeof(Native).Assembly, DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32);
+        var places = DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32;
+        if (toolkit.Length > 0)
+        {
+            places |= AddDllDirectory(toolkit) != 0 ? DllImportSearchPath.UserDirectories : throw new DllNotFoundException($"{toolkit} cannot be used.");
+        }
+
+        var library = NativeLibrary.Load(Path.Combine(folder, Library + ".dll"), typeof(Native).Assembly, places);
         NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, (string name, Assembly _, DllImportSearchPath? _) => name == Library ? library : 0);
     }
+
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial nint AddDllDirectory(string folder);
 
     /// <summary>The C runtime of Windows, which the library shares with this program.</summary>
     private const string Runtime = "ucrtbase.dll";
@@ -90,6 +101,9 @@ internal static unsafe partial class Native
 
     [LibraryImport(Library)]
     public static partial byte* sd_get_last_error();
+
+    [LibraryImport(Library)]
+    public static partial nuint sd_list_devices(byte* buffer, nuint size);
 
     [LibraryImport(Library)]
     public static partial nint sd_ctx_opt_create();

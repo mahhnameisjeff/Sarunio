@@ -29,6 +29,9 @@ public sealed record GpuInfo(
     /// <summary>A part of the processor. It shares the memory of the PC and is much slower than a separate card.</summary>
     public bool IsIntegrated { get; init; }
 
+    /// <summary>A card from AMD with RDNA4 or newer, such as the Radeon RX 9000 series, by what its driver offers and not by its name.</summary>
+    public bool IsRdna4 { get; init; }
+
     /// <summary>All engines can use it. CUDA alone is not enough: it is only an extra for the chat.</summary>
     public bool SupportsVulkan => VulkanVersion is not null;
 
@@ -47,6 +50,10 @@ public sealed record GpuInfo(
     public bool SupportsOfferedCuda => CudaVersion >= OfferedCuda;
 }
 
+/// <summary>A card that can draw with AMD's own toolkit; see <see cref="HardwareInfo.Rocm"/>.</summary>
+/// <param name="Folder">See <see cref="RocmToolkit.Find()"/>.</param>
+public sealed record RocmCard(string Name, string Folder);
+
 /// <summary>A snapshot of the hardware models can run on.</summary>
 public sealed record HardwareInfo(
     string CpuName,
@@ -58,10 +65,21 @@ public sealed record HardwareInfo(
     /// <summary><see cref="GpuInfo.Luid"/> of the one every engine uses; see <see cref="GraphicsCard"/>. Null on a PC with only one.</summary>
     public long? ChosenGpu { get; init; }
 
+    /// <summary>See <see cref="RocmToolkit.Find()"/>.</summary>
+    public string? RocmFolder { get; init; }
+
+    /// <summary>
+    /// The card that is used, when it draws quicker with AMD's toolkit than with Vulkan and the toolkit is installed; else null.
+    /// Measured on an RX 9070 XT only, so older cards stay with Vulkan. The chat is quicker with Vulkan there too.
+    /// </summary>
+    public RocmCard? Rocm => RocmFolder is { } folder && MemoryBudget.ChooseGpuForSetup(this) is { IsRdna4: true } card ? new(card.Name, folder) : null;
+
     /// <summary>Queries the drivers off the calling thread; the first call can take a second or more.</summary>
     public static Task<HardwareInfo> DetectAsync(CancellationToken ct = default) => Task.Run(() => Detect(ct), ct);
 
-    /// <summary>Measures only the free memory again, which is quick enough to do every second.</summary>
+    /// <summary>
+    /// Measures only the free memory again and looks for AMD's toolkit, which may have come since. Quick enough to do every second.
+    /// </summary>
     public Task<HardwareInfo> RefreshAsync(CancellationToken ct = default) => Task.Run(() =>
     {
         var (used, own) = (VramUsageProbe.GetUsedBytesByLuid(), VramUsageProbe.GetOwnBytesByLuid());
@@ -70,6 +88,7 @@ public sealed record HardwareInfo(
         {
             TotalRamBytes = totalRam,
             FreeRamBytes = freeRam,
+            RocmFolder = RocmToolkit.Find(),
             Gpus = [.. Gpus.Select(g => g with
             {
                 FreeVramBytes = used is not null && used.TryGetValue(g.Luid, out var bytes) ? g.TotalVramBytes - Math.Min(bytes, g.TotalVramBytes) : null,
@@ -92,7 +111,10 @@ public sealed record HardwareInfo(
         return new HardwareInfo(GetCpuName(), Environment.ProcessorCount, totalRam, freeRam,
             [.. CombineGpus(adapters, vulkan.ToDictionary(d => d.Key, d => d.Value.Version), cuda, used)
                 .Select(g => g with { OwnVramBytes = own?.GetValueOrDefault(g.Luid) })
-                .Select(g => vulkan.TryGetValue(g.Luid, out var device) ? g with { VulkanIndex = device.Index, IsIntegrated = device.IsIntegrated } : g)]);
+                .Select(g => vulkan.TryGetValue(g.Luid, out var device) ? g with { VulkanIndex = device.Index, IsIntegrated = device.IsIntegrated, IsRdna4 = device.IsRdna4 } : g)])
+        {
+            RocmFolder = RocmToolkit.Find(),
+        };
     }
 
     /// <summary>Joins what each driver API reported, largest GPU first. Software adapters are dropped.</summary>

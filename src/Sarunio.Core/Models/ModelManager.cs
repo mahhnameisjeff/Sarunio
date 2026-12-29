@@ -398,9 +398,9 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
             {
                 // Other models may have come since it was loaded, and it needs its memory now. Without a report from
                 // Windows, everything else that is loaded counts as taken.
-                var hardware = await _detectHardware(ct).ConfigureAwait(false);
-                var room = MemoryBudget.From(hardware).GpuBytes
-                    - (MemoryBudget.ChooseGpu(hardware) is { FreeVramBytes: null } ? GpuBytes - current.GpuBytes : StillToComeBytes(hardware));
+                var now = await _detectHardware(ct).ConfigureAwait(false);
+                var room = MemoryBudget.From(now).GpuBytes
+                    - (MemoryBudget.ChooseGpu(now) is { FreeVramBytes: null } ? GpuBytes - current.GpuBytes : StillToComeBytes(now));
                 return current.UsesGpuMemory && room >= current.GpuBytes + (current.WorkingBytes * (workingScale - 1)) ? _image = current with { Entry = entry } : null;
             }
 
@@ -414,7 +414,8 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
 
             ThrowIfUnusable(factory, file, entry);
             await UnloadImageAsync().ConfigureAwait(false);
-            var budget = BudgetNextToLoaded(await _detectHardware(ct).ConfigureAwait(false));
+            var hardware = await _detectHardware(ct).ConfigureAwait(false);
+            var budget = BudgetNextToLoaded(hardware);
             var fit = FitEstimator.Estimate(new ModelLoad(file, entry.Settings, factory.UsesGpu), budget);
             if (fit.GpuBytes == 0 || budget.GpuBytes - fit.GpuBytes < fit.WorkingBytes * (workingScale - 1))
             {
@@ -423,7 +424,7 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
 
             try
             {
-                var options = new ImageModelOptions(path, shape, entry.Settings, UseGpuMemory: true);
+                var options = new ImageModelOptions(path, shape, entry.Settings, UseGpuMemory: true) { Rocm = hardware.Rocm };
                 var run = RunNotes.Start(entry.Role, RunNotes.Describe(file), PlaceOf(true));
                 var engine = await LoadAsync<IImageGenerator>(new LoggedImages(factory.CreateEngine(), run), e => e.LoadAsync(options, ct)).ConfigureAwait(false);
                 return _image = new LoadedImageModel(entry, engine, UsesGpuMemory: true) { GpuBytes = fit.GpuBytes, WorkingBytes = fit.WorkingBytes };
@@ -473,7 +474,8 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
             await UnloadImageAsync().ConfigureAwait(false);
             await UnloadChatAsync().ConfigureAwait(false);
             await UnloadSpeechAsync().ConfigureAwait(false);
-            var fit = FitEstimator.Estimate(new ModelLoad(file, entry.Settings, factory.UsesGpu), MemoryBudget.From(await _detectHardware(ct).ConfigureAwait(false)));
+            var hardware = await _detectHardware(ct).ConfigureAwait(false);
+            var fit = FitEstimator.Estimate(new ModelLoad(file, entry.Settings, factory.UsesGpu), MemoryBudget.From(hardware));
             if (fit.Level == FitLevel.Red)
             {
                 throw new ModelLibraryException($"'{entry.Id}' does not fit into memory. Close other programs or choose a smaller model.") { Plain = PlainWords.NoMemoryFor(entry.Role) };
@@ -492,7 +494,7 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
 
             async Task<LoadedImageModel> LoadImageAsync(bool useGpuMemory)
             {
-                var options = new ImageModelOptions(path, shape, entry.Settings, useGpuMemory);
+                var options = new ImageModelOptions(path, shape, entry.Settings, useGpuMemory) { Rocm = hardware.Rocm };
                 var run = RunNotes.Start(entry.Role, RunNotes.Describe(file), useGpuMemory ? PlaceOf(true) : "on the graphics card, kept in RAM");
                 var engine = await LoadAsync<IImageGenerator>(new LoggedImages(factory.CreateEngine(), run), e => e.LoadAsync(options, ct)).ConfigureAwait(false);
                 return new LoadedImageModel(entry, engine, useGpuMemory) { GpuBytes = useGpuMemory ? fit.GpuBytes : 0, WorkingBytes = useGpuMemory ? fit.WorkingBytes : 0 };

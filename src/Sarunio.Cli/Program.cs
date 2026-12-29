@@ -54,7 +54,7 @@ static async Task<int> ShowHardwareAsync(CancellationToken ct)
         var free = gpu.FreeVramBytes is { } bytes ? Gb(bytes) : "unknown";
         Console.WriteLine();
         Console.WriteLine($"GPU {i}  {gpu.Name}");
-        Console.WriteLine($"       API   {DescribeApis(gpu)}");
+        Console.WriteLine($"       API   {DescribeApis(gpu)}{(hardware.Rocm?.Name == gpu.Name ? ", ROCm for pictures" : "")}");
         if (gpu.IsIntegrated)
         {
             Console.WriteLine("       KIND  part of the processor");

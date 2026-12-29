@@ -61,6 +61,9 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("vulkan-1.dll")]
     internal static partial void vkGetPhysicalDeviceProperties2(nint device, void* properties);
 
+    [LibraryImport("vulkan-1.dll")]
+    internal static partial int vkEnumerateDeviceExtensionProperties(nint device, byte* layer, ref uint count, void* properties);
+
     [LibraryImport("nvcuda.dll")]
     internal static partial int cuInit(uint flags);
 
