@@ -3,6 +3,7 @@ using Sarunio.Core.Llm;
 using Sarunio.Core.Models;
 using Sarunio.Core.Models.Files;
 using Sarunio.Core.Characters;
+using Sarunio.Core.Voice;
 
 namespace Sarunio.Core.Tests;
 
@@ -54,7 +55,55 @@ public class ReplyMoodTests
     {
         var mira = new Character { Id = "mira", Name = "Mira" };
         Assert.Contains("square brackets", PromptBuilder.BuildInstructions(mira, "Peter", [], "", givesMoods: true));
-        Assert.DoesNotContain("square brackets", PromptBuilder.BuildInstructions(mira, "Peter", [], ""));
+        Assert.DoesNotContain("square brackets", PromptBuilder.BuildInstructions(mira, "Peter", [], "", makesSounds: true));
+        Assert.DoesNotContain("[laughs]", PromptBuilder.BuildInstructions(mira, "Peter", [], "", givesMoods: true));
+        Assert.Contains("Where Mira really laughs or sighs out loud, write [laughs]", PromptBuilder.BuildInstructions(mira, "Peter", [], "", givesMoods: true, makesSounds: true));
+
+        var cast = Cast.Of(new Scene { Id = "scene:test", CharacterIds = ["mira", "tom"], Setting = "" }, [mira, mira with { Id = "tom", Name = "Tom" }]);
+        Assert.DoesNotContain("[laughs]", PromptBuilder.BuildSceneInstructions(cast, "Peter", [], "", givesMoods: true));
+        Assert.Contains("Where somebody really laughs", PromptBuilder.BuildSceneInstructions(cast, "Peter", [], "", givesMoods: true, makesSounds: true));
+    }
+
+    /// <summary>Written as a 9B wrote them, for a voice that only laughs and sighs.</summary>
+    [Theory]
+    [InlineData("[amused] Oh no. [laughs] You did what?", "amused: Oh no.|amused: [laugh] You did what?")]
+    [InlineData("[laughs softly] Well, at least you tried.", ": [laugh] Well, at least you tried.")]
+    [InlineData("[laughs, surprised] Oh my goodness!", "surprised: [laugh] Oh my goodness!")]
+    [InlineData("[sighs] [quiet, gentle] Come here.", "quiet, gentle: [sigh] Come here.")]
+    [InlineData("[dry] Fine, [sighs heavily] you can stay.", "dry: Fine, [sigh] you can stay.")]
+    [InlineData("[calm] He likes the travel books. [laughs]", "calm: He likes the travel books.|calm: [laugh]")]
+    [InlineData("[coughs] Excuse me.", "coughs: Excuse me.")]
+    [InlineData("[not laughing] Stop it.", "not laughing: Stop it.")]
+    [InlineData("See [1], [warm] friend.", ": See [1], friend.")]
+    public async Task Sounds_StayInTheSentence_WhenTheVoiceMakesThem(string reply, string expected)
+    {
+        var lines = await ReadAloud.LinesAsync(new[] { reply }.ToAsyncEnumerable(), "v", null, "", sounds: [VoiceSound.Laugh, VoiceSound.Sigh], ct: Ct).ToListAsync(Ct);
+        Assert.Equal(expected, string.Join('|', lines.Select(l => $"{l.Mood}: {l.Text}")));
+        Assert.All(lines, l => Assert.DoesNotContain("laugh]", ReplyMood.Remove(l.Text)));
+
+        // Any other voice would read the mark out.
+        lines = await ReadAloud.LinesAsync(new[] { reply }.ToAsyncEnumerable(), "v", null, "", ct: Ct).ToListAsync(Ct);
+        Assert.All(lines, l => Assert.Equal(ReplyMood.Remove(l.Text), l.Text));
+    }
+
+    [Theory]
+    [InlineData("chuckles", VoiceSound.Laugh)]
+    [InlineData("a nervous laugh", VoiceSound.Laugh)]
+    [InlineData("tired sigh", VoiceSound.Sigh)]
+    [InlineData("clears her throat", VoiceSound.ClearThroat)]
+    [InlineData("coughs", VoiceSound.Cough)]
+    [InlineData("sobs quietly", null)]
+    [InlineData("almost laughing", null)]
+    [InlineData("she laughs at his hat", null)]
+    [InlineData("warm", null)]
+    public void Sounds_AreKnownByManyNames(string words, VoiceSound? expected) => Assert.Equal(expected, VoiceSounds.Find(words));
+
+    [Fact]
+    public void Sounds_AreWrittenTheWayAVoiceWantsThem()
+    {
+        Assert.All(Enum.GetValues<VoiceSound>(), sound => Assert.Equal($"Oh, <{sound}> no.", VoiceSounds.Replace($"Oh, {VoiceSounds.MarkOf(sound)} no.", (s, goesOn) => goesOn ? $"<{s}> " : "")));
+        Assert.Equal("Oh. Laugh!", VoiceSounds.Replace("Oh. [laugh]", (s, goesOn) => goesOn ? "" : $"{s}!"));
+        Assert.Equal("See [1] and [warm].", VoiceSounds.Replace("See [1] and [warm].", (_, _) => "?"));
     }
 
     [Theory]

@@ -193,6 +193,8 @@ internal sealed class LoggedVoice(ITextToSpeech engine, ModelRun run) : ITextToS
 
     public bool FollowsManner => engine.FollowsManner;
 
+    public IReadOnlyList<VoiceSound> Sounds => engine.Sounds;
+
     public bool Speaks(string language) => engine.Speaks(language);
 
     public void UseLanguage(string? language) => engine.UseLanguage(language);

@@ -19,6 +19,9 @@ internal enum MoodWay
 
     /// <summary>"[warm, teasing] Hello there."</summary>
     Tag,
+
+    /// <summary>With marks of its own in front of the text; see <see cref="VoiceMarks"/>.</summary>
+    Marks,
 }
 
 /// <summary>How a model makes a voice from a description.</summary>
@@ -54,6 +57,7 @@ internal sealed record VoiceHabits
         ["moss_ttsd"] = new() { Mood = MoodWay.Setting },
         ["fish_audio"] = new() { Mood = MoodWay.Tag },
         ["fish_drama3"] = new() { Mood = MoodWay.Tag },
+        ["higgs_audio_tts"] = new() { Mood = MoodWay.Marks },
         ["neutts"] = new() { Mood = MoodWay.Word, MoodSetting = "emotion" },
         ["libra_tts"] = new()
         {

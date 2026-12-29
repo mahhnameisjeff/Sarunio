@@ -34,6 +34,8 @@ internal sealed class VoiceEngine(string samplesFolder) : ITextToSpeech
 
     public bool FollowsManner => _info.FollowsManner;
 
+    public IReadOnlyList<VoiceSound> Sounds => _info.Sounds;
+
     public bool CopiesVoices => _info.CopiesVoices;
 
     public bool DesignsVoices => _info.DesignsVoices;
@@ -62,6 +64,7 @@ internal sealed class VoiceEngine(string samplesFolder) : ITextToSpeech
     public async Task<SpeechAudio> SynthesizeAsync(string text, string voiceId, double speed, string? manner, CancellationToken ct)
     {
         var mood = Clean(manner ?? "");
+        text = VoiceMarks.WriteSounds(Model.Shape.Family, text);
         var (settings, sample) = (new List<(string Name, string Value)>(), ((SpeechAudio Sample, string Text)?)null);
         if (_habits.IsAlwaysDescribed)
         {
@@ -92,6 +95,9 @@ internal sealed class VoiceEngine(string samplesFolder) : ITextToSpeech
                     break;
                 case MoodWay.Tag:
                     text = $"[{mood}] {text}";
+                    break;
+                case MoodWay.Marks:
+                    text = VoiceMarks.WriteMood(mood) + text;
                     break;
             }
         }

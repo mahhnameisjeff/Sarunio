@@ -20,10 +20,12 @@ public static class ReadAloud
     /// <param name="narratorId">Null leaves narration out.</param>
     /// <param name="manner">The character's lasting way of speaking, empty for none; null when the voice cannot be told one.</param>
     /// <param name="narratorFollowsMood">Narration is read in the mood of the words around it, and not always the same.</param>
+    /// <param name="sounds">What the voice can do besides speaking; see <see cref="ITextToSpeech.Sounds"/>. A narrator only reads.</param>
     public static async IAsyncEnumerable<SpokenLine> LinesAsync(
-        IAsyncEnumerable<string> pieces, string voiceId, string? narratorId, string? manner, bool narratorFollowsMood = false, [EnumeratorCancellation] CancellationToken ct = default)
+        IAsyncEnumerable<string> pieces, string voiceId, string? narratorId, string? manner, bool narratorFollowsMood = false,
+        IReadOnlyList<VoiceSound>? sounds = null, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        var mood = new ReplyMood();
+        var mood = new ReplyMood(sounds);
         var speech = new SentenceSplitter();
         IEnumerable<SpokenLine> Said(IEnumerable<string> sentences)
         {

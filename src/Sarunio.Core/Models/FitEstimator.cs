@@ -139,9 +139,10 @@ public static class FitEstimator
 
     /// <summary>
     /// What a model for audio.cpp needs besides its file. Measured on an RX 6700 XT: Parakeet 0.6B (0.85 GB) takes 1.70 GB,
-    /// Chatterbox (1.94 GB) 2.55 and VoxCPM2 (2.75 GB) 3.50.
+    /// Chatterbox (1.94 GB) 2.55 and VoxCPM2 (2.75 GB) 3.50. A larger voice does not need more to work with: on an RX 9070 XT
+    /// Higgs Audio v3 (4.75 GB) takes 5.15 at most and Breeze TTS 2 (4.73 GB) 5.37.
     /// </summary>
-    private const long HearingBytes = 870 * MiB, SpeakingBytes = 640 * MiB;
+    private const long HearingBytes = 870 * MiB, SpeakingBytes = 640 * MiB, MostSpeakingBytes = 768 * MiB;
 
     /// <summary>GPU memory a llama-server process takes besides its model and buffers.</summary>
     private const long ProcessBytes = 64 * MiB;
@@ -253,7 +254,8 @@ public static class FitEstimator
         {
             { Whisper: { } whisper } => WhisperWorkingBytes(whisper),
             { Image: { } image } => ImageWorkingBytes(image.Family),
-            { Audio: { } audio } => Math.Max(audio.Hears ? HearingBytes : SpeakingBytes, model.File.SizeBytes / 4),
+            { Audio.Hears: true } => Math.Max(HearingBytes, model.File.SizeBytes / 4),
+            { Audio: not null } => Math.Clamp(model.File.SizeBytes / 4, SpeakingBytes, MostSpeakingBytes),
             _ => model.File.SizeBytes / 4,
         };
         var total = model.File.Image is null ? model.File.SizeBytes + working : ImageBytes(model.File.SizeBytes + working, model.Settings);

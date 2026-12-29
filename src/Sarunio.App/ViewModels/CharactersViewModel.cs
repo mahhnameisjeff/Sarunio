@@ -541,7 +541,7 @@ public sealed partial class CharactersViewModel(AppServices services, ChatViewMo
             var speed = item.Character.Voice?.Speed ?? 1;
             await (isNarrated
                 ? speaker.SpeakAsync(voice, ReadAloud.LinesAsync(Once(text), id, NarratorVoice.Of(settings, item.Character).FindId(id, voice.Voices, settings.Language),
-                    voice.FollowsManner ? item.Character.Voice?.Manner ?? "" : null, settings.NarratorFollowsMood, ct), speed, null, ct)
+                    voice.FollowsManner ? item.Character.Voice?.Manner ?? "" : null, settings.NarratorFollowsMood, voice.Sounds, ct), speed, null, ct)
                 : speaker.SpeakAsync(voice, SentenceSplitter.SplitAsync(Once(text)), id, speed, null, ct));
         }, ct);
     });

@@ -97,7 +97,7 @@ public sealed class NarratorTests
     {
         const string Reply = "*It is late.* Hello. [tense] *The door creaks.* Wait. *[sad] The candle goes out.* Oh no.";
         async Task<List<(string Voice, string? Manner)>> ReadAsync(string? manner, bool follows) =>
-            await ReadAloud.LinesAsync(new[] { Reply }.ToAsyncEnumerable(), "v", "n", manner, follows, Ct).Select(l => (l.VoiceId, l.Manner)).ToListAsync(Ct);
+            await ReadAloud.LinesAsync(new[] { Reply }.ToAsyncEnumerable(), "v", "n", manner, follows, ct: Ct).Select(l => (l.VoiceId, l.Manner)).ToListAsync(Ct);
         const string Calm = ReadAloud.NarratorManner;
         Assert.Equal([("n", Calm), ("v", null), ("n", Calm), ("v", "Tense."), ("n", Calm), ("v", "Sad.")], await ReadAsync("", false));
         Assert.Equal([("n", Calm), ("v", null), ("n", Calm + " Tense."), ("v", "Tense."), ("n", Calm + " Sad."), ("v", "Sad.")], await ReadAsync("", true));

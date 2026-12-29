@@ -161,9 +161,10 @@ public static class PromptBuilder
     /// <param name="place">Where they are now, when that is noted; see <see cref="ConversationNotes.FindPlace"/>. The scenario is then how it began.</param>
     /// <param name="content">What may be talked about; see <see cref="Content.ContentRules.Instruction"/>.</param>
     /// <param name="actions">What the character can do besides talking, in a game; see <see cref="Conversation.CharacterAction"/>.</param>
+    /// <param name="makesSounds">The voice can also laugh and sigh; see <see cref="Voice.VoiceSounds"/>. Counts only with <paramref name="givesMoods"/>.</param>
     public static string BuildInstructions(Character character, string userName, IReadOnlyList<string> lore, string summary, IReadOnlyList<string>? memory = null,
         bool givesMoods = false, int? answerSentences = null, Relationship? relationship = null, string? language = null, string? aboutUser = null,
-        bool sendsPictures = false, string? place = null, string content = "", IReadOnlyList<Conversation.CharacterAction>? actions = null)
+        bool sendsPictures = false, string? place = null, string content = "", IReadOnlyList<Conversation.CharacterAction>? actions = null, bool makesSounds = false)
     {
         var text = new StringBuilder();
         void Add(string? heading, string content)
@@ -194,7 +195,8 @@ public static class PromptBuilder
                 _ => "Answer with only the words {{char}} speaks out loud. Do not describe actions, thoughts or tone, and do not use quotation marks.",
             })
             + (givesMoods
-                ? " Start every answer with the tone of {{char}}'s voice in square brackets, two to four words that fit this moment, for example [warm, teasing] or [tense, whispering]."
+                ? " Start every answer with the tone of {{char}}'s voice in square brackets: two to four words for how the voice sounds, never what {{char}} does, for example [warm, teasing] or [tense, whispering]."
+                    + (makesSounds ? Laughing.Replace("{{who}}", "{{char}}", StringComparison.Ordinal) : "")
                 : "")
             + (sendsPictures ? Conversation.PictureRequest.Instruction : "") + content);
         Add("About {{char}}:\n".Replace("{{char}}", character.Name), character.Persona);
@@ -215,7 +217,7 @@ public static class PromptBuilder
                 string.IsNullOrWhiteSpace(aboutUser) ? "" : $"\"{aboutUser.Trim()}\"");
         }
 
-        Add("How you talk:\n", character.Style + (language is null or "en" or Languages.Automatic ? "" : $"\nAlways speak {Languages.NameOf(language)}, whatever language this description is in.")
+        Add("How you talk:\n", TalkOutLoud(language, "{{char}}") + (string.IsNullOrWhiteSpace(character.Style) ? "" : $"\n{character.Style.Trim()}") + (language is null or "en" or Languages.Automatic ? "" : $"\nAlways speak {Languages.NameOf(language)}, whatever language this description is in.")
             + (answerSentences is { } most ? $"\nKeep every answer to at most {most} sentences, narration included." : ""));
         Add("These rules count more than everything above. Later ones replace earlier ones:\n", string.Join("\n", character.Changes.Select(c => "- " + c)));
 
@@ -230,6 +232,18 @@ public static class PromptBuilder
         Add("What happened between you and {{user}} so far:\n".Replace("{{user}}", userName), SinceTheBeginning(character.Scenario, place, summary));
         return text.ToString();
     }
+
+    /// <summary>
+    /// Chat models write like a letter unless they are told not to. In 32 answers of a 9B each, sentences went from 15 to 10
+    /// words and what was said sounded less like an explanation. The character's own way of talking comes after it.
+    /// </summary>
+    private static string TalkOutLoud(string? language, string who) =>
+        $"Talk out loud, don't write: {(language is null or "en" or Languages.Automatic ? "use \"don't\", \"it's\" and \"you're\", " : "")}mix short sentences with longer ones, and now and then say only a few words. "
+        + $"React to what {{{{user}}}} just said, as {who} would. No advice and no explaining of feelings unless {{{{user}}}} asks. Not every answer ends with a question.";
+
+    /// <summary>With this, a 9B laughed or sighed in 4 of 32 answers.</summary>
+    private const string Laughing = " Where {{who}} really laughs or sighs out loud, write [laughs] or [sighs] in front of the words that follow it, for example: [amused] Oh no. [laughs] You did what? "
+        + "Do that only where a person would. Most answers have no laugh and no sigh.";
 
     /// <summary>
     /// Only one place is called the scene. With the scenario there, models talked about it long after they had left it, and
@@ -250,7 +264,7 @@ public static class PromptBuilder
     /// <param name="place">Where they are now; see <see cref="BuildInstructions"/>.</param>
     /// <param name="content">What may be talked about; see <see cref="Content.ContentRules.Instruction"/>.</param>
     public static string BuildSceneInstructions(Cast cast, string userName, IReadOnlyList<string> lore, string summary, bool givesMoods = false,
-        int? answerSentences = null, string? language = null, string? aboutUser = null, string? place = null, string content = "")
+        int? answerSentences = null, string? language = null, string? aboutUser = null, string? place = null, string content = "", bool makesSounds = false)
     {
         var scene = cast.ToCharacter();
         var first = cast.Members[0].Name;
@@ -266,7 +280,8 @@ public static class PromptBuilder
                     + "Do not use quotation marks."
                 : "Write only the words that are spoken out loud. Do not describe actions, thoughts or tone, and do not use quotation marks.")
             + (givesMoods
-                ? $" After the name and the colon comes the tone of voice in square brackets, two to four words that fit this moment, for example \"{first}: [warm, teasing] ...\"."
+                ? $" After the name and the colon comes the tone of voice in square brackets, two to four words for how the voice sounds, never what somebody does, for example \"{first}: [warm, teasing] ...\"."
+                    + (makesSounds ? Laughing.Replace("{{who}}", "somebody", StringComparison.Ordinal) : "")
                 : "")
             + FillNames(content, scene, userName),
         };
@@ -292,7 +307,7 @@ public static class PromptBuilder
             Add($"What {userName} has told all of them about themselves. In these words \"I\" is {userName}. Use it only when it fits:", string.IsNullOrWhiteSpace(aboutUser) ? "" : $"\"{aboutUser.Trim()}\"");
         }
 
-        Add("How all of them talk:", ((language is null or "en" or Languages.Automatic ? "" : $"Always write what they say in {Languages.NameOf(language)}, whatever language this description is in.\n")
+        Add("How all of them talk:", (TalkOutLoud(language, "each of them") + "\n" + (language is null or "en" or Languages.Automatic ? "" : $"Always write what they say in {Languages.NameOf(language)}, whatever language this description is in.\n")
             + (answerSentences is { } most ? $"Keep every line to at most {most} sentences, narration included." : "")).Trim());
 
         // Last, because it is the only part that changes as the conversation grows.

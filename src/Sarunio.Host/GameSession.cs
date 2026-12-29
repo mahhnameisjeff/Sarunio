@@ -300,7 +300,7 @@ internal sealed class GameSession(BridgeConnection game, Func<SharedEngines> cre
         loop.HardToHear += isLost => Tell(new Note(MicrophoneTest.DescribeLoss(isLost)));
         loop.ContentRefused += () => Tell(new Note(ContentRules.Refused));
         conversation.Speaker!.Place = _place;
-        conversation.Speaker.Playing += (line, audio) => Tell(new Sentence(line.Text, Math.Round(audio.Duration.TotalSeconds, 2), Loudness.Measure(audio), line.Mood, line.IsNarration));
+        conversation.Speaker.Playing += (line, audio) => Tell(new Sentence(ReplyMood.Remove(line.Text), Math.Round(audio.Duration.TotalSeconds, 2), Loudness.Measure(audio), line.Mood, line.IsNarration));
     }
 
     /// <summary>The player is with one character, until turning to another.</summary>

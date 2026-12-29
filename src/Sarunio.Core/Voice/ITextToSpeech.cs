@@ -17,6 +17,9 @@ public sealed record VoiceModelInfo(IReadOnlyList<VoiceInfo> Voices)
     /// <inheritdoc cref="ITextToSpeech.FollowsManner"/>
     public bool FollowsManner { get; init; }
 
+    /// <inheritdoc cref="ITextToSpeech.Sounds"/>
+    public IReadOnlyList<VoiceSound> Sounds { get; init; } = [];
+
     /// <inheritdoc cref="ITextToSpeech.CopiesVoices"/>
     public bool CopiesVoices { get; init; }
 
@@ -59,6 +62,9 @@ public interface ITextToSpeech : IAsyncDisposable
 
     /// <summary>Whether the voice can be told how to speak, for example "warm, teasing".</summary>
     bool FollowsManner => false;
+
+    /// <summary>What the voice can do besides speaking, where the text has the mark for it; see <see cref="VoiceSounds.MarkOf"/>. Other voices would read the mark out.</summary>
+    IReadOnlyList<VoiceSound> Sounds => [];
 
     /// <summary>
     /// Says what is spoken from now on, for models that pronounce a text by the rules of the language they are told. The

@@ -830,7 +830,7 @@ public sealed class ConversationLoop : IDisposable
         {
             var manner = _parts.Voice.FollowsManner ? part.Character.Voice?.Manner ?? "" : null;
             await foreach (var line in ReadAloud.LinesAsync(part.Pieces.Reader.ReadAllAsync(CancellationToken.None), part.Voice.VoiceId, isRead ? part.Voice.NarratorId : null, manner,
-                _parts.NarratorFollowsMood, ct).ConfigureAwait(false))
+                _parts.NarratorFollowsMood, _parts.Voice.Sounds, ct).ConfigureAwait(false))
             {
                 yield return line with { Part = number, Speed = line.IsNarration ? _parts.Speed : part.Voice.Speed };
             }

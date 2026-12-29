@@ -338,6 +338,13 @@ public class SetupPlannerTests
 
         Assert.Equal(plain, PromptBuilder.BuildInstructions(mira, "Peter", [], "", language: "en"));
         Assert.Equal(plain, PromptBuilder.BuildInstructions(mira, "Peter", [], "", language: "auto"));
-        Assert.Contains("Dry humour.\nAlways speak Latvian", PromptBuilder.BuildInstructions(mira, "Peter", [], "", language: "lv"));
+        var latvian = PromptBuilder.BuildInstructions(mira, "Peter", [], "", language: "lv");
+        Assert.Contains("Dry humour.\nAlways speak Latvian", latvian);
+
+        // How people talk comes first, so the character's own way counts more. The English words are only for English.
+        Assert.Contains("How you talk:\nTalk out loud, don't write: use \"don't\"", plain);
+        Assert.Contains("React to what Peter just said, as Mira would.", plain);
+        Assert.Contains("ends with a question.\nDry humour.", plain);
+        Assert.DoesNotContain("\"don't\"", latvian);
     }
 }

@@ -237,11 +237,13 @@ public class FitEstimatorTests
         Assert.InRange(fit.GpuBytes / 1e6, memoryMB * 0.9, memoryMB * 1.1);
     }
 
-    /// <summary>File sizes and memory use as measured on an RX 6700 XT.</summary>
+    /// <summary>File sizes and the most they took, as measured on an RX 6700 XT, and for the last two on an RX 9070 XT.</summary>
     [Theory]
     [InlineData("asr", 873, 1.70)]
     [InlineData("tts", 1992, 2.55)]
     [InlineData("tts", 2818, 3.50)]
+    [InlineData("tts", 4844, 5.37)]
+    [InlineData("tts", 4859, 5.37)]
     public void AudioModels_MatchWhatWasMeasured(string task, int fileMiB, double memoryGiB)
     {
         var file = new ModelFileInfo("audio.gguf", fileMiB * MiB, ModelFileFormat.Gguf) { Audio = AudioModelShape.Parse($$"""{"family":"some","tasks":["{{task}}"]}""") };

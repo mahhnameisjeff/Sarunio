@@ -33,13 +33,20 @@ public sealed record LoadedVoiceModel(ModelEntry Entry, ITextToSpeech Engine)
 
     public long GpuBytes { get; init; }
 
+    /// <inheritdoc cref="LoadedSpeechModel.RestingBytes"/>
+    public long RestingBytes { get; init; }
+
     public long RamBytes { get; init; }
 }
 
 /// <param name="UsesGpu">False when there was not enough GPU memory, which makes recognition slower.</param>
 public sealed record LoadedSpeechModel(ModelEntry Entry, ISpeechToText Engine, bool UsesGpu)
 {
+    /// <summary>The most it takes, while it works.</summary>
     public long GpuBytes { get; init; }
+
+    /// <summary>The part of <see cref="GpuBytes"/> it had taken when it was loaded, as Windows reports it; 0 when Windows does not tell.</summary>
+    public long RestingBytes { get; init; }
 
     public long RamBytes { get; init; }
 }
@@ -97,10 +104,26 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
     /// <summary>
     /// What the voice and speech recognition will take beyond what they have now. They get their working memory only when
     /// they have to say or hear something long, and a chat model that filled it by then makes them stall. Both run in this
-    /// program. Zero when Windows does not tell.
+    /// program. They take turns, one while the user talks and the other after that, so the larger of the two is enough. Zero
+    /// when Windows does not tell.
     /// </summary>
-    private long StillToComeBytes(HardwareInfo hardware) =>
-        MemoryBudget.ChooseGpu(hardware)?.OwnVramBytes is { } own ? Math.Max(0, (_speech?.GpuBytes ?? 0) + (_voice?.GpuBytes ?? 0) - (long)own) : 0;
+    private long StillToComeBytes(HardwareInfo hardware)
+    {
+        if (OwnBytes(hardware) is not { } own)
+        {
+            return 0;
+        }
+
+        var both = (_speech?.GpuBytes ?? 0) + (_voice?.GpuBytes ?? 0) - own;
+        var larger = Math.Max((_speech?.GpuBytes ?? 0) - (_speech?.RestingBytes ?? 0), (_voice?.GpuBytes ?? 0) - (_voice?.RestingBytes ?? 0));
+        return Math.Max(0, Math.Min(both, larger));
+    }
+
+    private static long? OwnBytes(HardwareInfo hardware) => (long?)MemoryBudget.ChooseGpu(hardware)?.OwnVramBytes;
+
+    /// <summary>What this program has taken since a model began to load.</summary>
+    private async Task<long> TakenSinceAsync(HardwareInfo before, CancellationToken ct) =>
+        OwnBytes(before) is { } had && OwnBytes(await _detectHardware(ct).ConfigureAwait(false)) is { } has ? Math.Max(0, has - had) : 0;
 
     /// <summary>
     /// What would be free if nothing was loaded, for the question whether other models would fit: those that are loaded
@@ -302,12 +325,18 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
             var file = await InspectVoiceAsync(path, ct).ConfigureAwait(false);
             await UnloadVoiceAsync().ConfigureAwait(false);
             var run = RunNotes.Start(entry.Role, $"{factory.DisplayName}, {RunNotes.Size(file.SizeBytes)}", PlaceOf(factory.UsesGpu));
-            var engine = await LoadAsync<ITextToSpeech>(new LoggedVoice(factory.CreateEngine(), run), e => e.LoadAsync(path, ct)).ConfigureAwait(false);
+            var resting = 0L;
+            var before = await _detectHardware(ct).ConfigureAwait(false);
+            var engine = await LoadAsync<ITextToSpeech>(new LoggedVoice(factory.CreateEngine(), run), async e =>
+            {
+                await e.LoadAsync(path, ct).ConfigureAwait(false);
+                resting = await TakenSinceAsync(before, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
 
             // A voice is loaded in one piece where its engine wants it, whether there is room or not.
             var load = new ModelLoad(file, entry.Settings, factory.UsesGpu);
             var fit = FitEstimator.Estimate(load, new MemoryBudget(long.MaxValue, long.MaxValue));
-            return _voice = new LoadedVoiceModel(entry, engine) { UsesGpu = factory.UsesGpu, GpuBytes = fit.GpuBytes, RamBytes = fit.RamBytes };
+            return _voice = new LoadedVoiceModel(entry, engine) { UsesGpu = factory.UsesGpu, GpuBytes = fit.GpuBytes, RestingBytes = resting, RamBytes = fit.RamBytes };
         }
         finally
         {
@@ -366,8 +395,14 @@ public sealed class ModelManager(BackendRegistry backends, Func<CancellationToke
 
             var useGpu = fit.GpuBytes > 0;
             var run = RunNotes.Start(entry.Role, RunNotes.Describe(file), PlaceOf(useGpu));
-            var engine = await LoadAsync<ISpeechToText>(new LoggedHearing(factory.CreateEngine(), run), e => e.LoadAsync(path, useGpu, ct)).ConfigureAwait(false);
-            return _speech = new LoadedSpeechModel(entry, engine, useGpu) { GpuBytes = fit.GpuBytes, RamBytes = fit.RamBytes };
+            var before = await _detectHardware(ct).ConfigureAwait(false);
+            var resting = 0L;
+            var engine = await LoadAsync<ISpeechToText>(new LoggedHearing(factory.CreateEngine(), run), async e =>
+            {
+                await e.LoadAsync(path, useGpu, ct).ConfigureAwait(false);
+                resting = await TakenSinceAsync(before, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+            return _speech = new LoadedSpeechModel(entry, engine, useGpu) { GpuBytes = fit.GpuBytes, RestingBytes = resting, RamBytes = fit.RamBytes };
         }
         finally
         {

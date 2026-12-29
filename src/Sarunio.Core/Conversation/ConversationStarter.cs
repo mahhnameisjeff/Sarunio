@@ -178,6 +178,7 @@ public class ConversationStarter(
             chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize, chat.ThinkingTokens, saved, store, cast)
         {
             GivesMoods = AlwaysGivesMoods || voice.Engine.FollowsManner,
+            MakesSounds = voice.Engine.Sounds.Count > 0,
             AnswerSentences = settings.AnswerSentences,
             Language = language,
             AboutUser = settings.AboutUser,

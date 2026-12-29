@@ -118,6 +118,9 @@ public sealed class ConversationMemory
     /// <summary>The voice follows a tone of voice, so the model is asked to start each answer with one.</summary>
     public bool GivesMoods { get; init; }
 
+    /// <summary>The voice can laugh and sigh as well, so the model is told how to write it. Only together with <see cref="GivesMoods"/>.</summary>
+    public bool MakesSounds { get; init; }
+
     /// <summary>The character may send a picture when the user asks for one, because there is an image model to draw it; see <see cref="PictureRequest"/>.</summary>
     public bool SendsPictures { get; init; }
 
@@ -1405,8 +1408,8 @@ public sealed class ConversationMemory
     }
 
     private string Instruct(IReadOnlyList<string> lore, string notes, IReadOnlyList<string>? memory, Relationship? relationship, string? place = null) => _cast is { } cast
-        ? PromptBuilder.BuildSceneInstructions(cast, _userName, lore, notes, GivesMoods, AnswerSentences, Language, AboutUser, place, Rules.Instruction)
-        : PromptBuilder.BuildInstructions(Directed, _userName, lore, notes, memory, GivesMoods, AnswerSentences, relationship, Language, AboutUser, SendsPictures, place, Rules.Instruction, _actions);
+        ? PromptBuilder.BuildSceneInstructions(cast, _userName, lore, notes, GivesMoods, AnswerSentences, Language, AboutUser, place, Rules.Instruction, MakesSounds)
+        : PromptBuilder.BuildInstructions(Directed, _userName, lore, notes, memory, GivesMoods, AnswerSentences, relationship, Language, AboutUser, SendsPictures, place, Rules.Instruction, _actions, MakesSounds);
 
     /// <summary>A game shows what the character does.</summary>
     private bool IsInGame => _actions.Count > 0 || _surroundings is not null;

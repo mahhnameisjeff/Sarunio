@@ -74,7 +74,7 @@ internal static class SpeakCommand
                 "other" => NarratorVoice.Unlike.FindId(id, loaded.Engine.Voices),
                 var narratorId => FindVoice(loaded, narratorId).Id,
             };
-            var lines = ReadAloud.LinesAsync(Once(result.GetValue(text)!), id, reader, loaded.Engine.FollowsManner ? how ?? "" : null, result.GetValue(followsMood), ct);
+            var lines = ReadAloud.LinesAsync(Once(result.GetValue(text)!), id, reader, loaded.Engine.FollowsManner ? how ?? "" : null, result.GetValue(followsMood), loaded.Engine.Sounds, ct);
             var speakable = await LoadSpeakableAsync(Path.GetFullPath(result.GetValue(data)!), result.GetValue(character), ct);
             return result.GetValue(save) is { } file
                 ? await SaveAsync(loaded.Engine, lines, result.GetValue(speed), speakable, file, ct)

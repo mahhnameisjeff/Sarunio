@@ -97,7 +97,7 @@ public class ReplyGuardTests
     {
         var mira = new Character { Id = "mira", Name = "Mira", Style = "Dry humour." };
         Assert.Contains("Dry humour.\nKeep every answer to at most 4 sentences", PromptBuilder.BuildInstructions(mira, "Peter", [], "", answerSentences: 4));
-        Assert.Contains("How you talk:\nKeep every answer to at most 2", PromptBuilder.BuildInstructions(mira with { Style = "" }, "Peter", [], "", answerSentences: 2));
+        Assert.Contains("ends with a question.\nKeep every answer to at most 2", PromptBuilder.BuildInstructions(mira with { Style = "" }, "Peter", [], "", answerSentences: 2));
         Assert.DoesNotContain("at most", PromptBuilder.BuildInstructions(mira, "Peter", [], ""));
     }
 }

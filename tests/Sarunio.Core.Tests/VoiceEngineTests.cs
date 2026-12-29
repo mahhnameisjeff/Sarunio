@@ -223,6 +223,18 @@ public sealed class VoiceEngineTests : IDisposable
                 Assert.True(made < audio.Duration, "Slower than real time.");
                 Assert.Matches("(?i)guards.*midnight", text);
             }
+
+            // A laugh between the words leaves them as they are, and nobody reads its mark out. At the end of a reply it may stand alone.
+            foreach (var sound in engine.Sounds)
+            {
+                var mark = VoiceSounds.MarkOf(sound);
+                var text = (await hearing.TranscribeAsync(ToHearing(await engine.SynthesizeAsync($"{mark} The guards change at midnight.", voice, 1, "Warm, amused.", Ct)), "en", Ct)).Text;
+                var alone = await engine.SynthesizeAsync(mark, voice, 1, "Warm, amused.", Ct);
+                output.WriteLine($"{entry.Id}, {mark}: {text} Alone {alone.Duration.TotalSeconds:F1} s: {(await hearing.TranscribeAsync(ToHearing(alone), "en", Ct)).Text}");
+                Assert.Matches("(?i)guards.*midnight", text);
+                Assert.DoesNotMatch("(?i)emotion|sfx|prosody|throat", text);
+                Assert.InRange(alone.Duration.TotalSeconds, 0.2, 5);
+            }
         }
     }
 

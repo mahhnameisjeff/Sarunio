@@ -118,6 +118,36 @@ public sealed class AudioModelTests : IDisposable
     public void MoodWords_AreTheClosestTheModelKnows(string mood, string? expected) =>
         Assert.Equal(expected, VoiceHabits.Of(Shape("libra_tts", "\"tasks\":[\"tts\"]")).FindMoodWord(mood));
 
+    [Theory]
+    [InlineData("Warm, teasing.", "<|emotion:affection|>")]
+    [InlineData("Teasing, warm.", "<|emotion:amusement|>")]
+    [InlineData("Tense, whispering.", "<|emotion:fear|><|style:whispering|>")]
+    [InlineData("Deadpan, amused.", "<|emotion:amusement|><|prosody:expressive_low|>")]
+    [InlineData("Warm and slow. Sharp, urgent.", "<|emotion:anger|><|prosody:speed_fast|>")]
+    [InlineData("Slow and gravelly.", "<|prosody:speed_slow|>")]
+    [InlineData("Sobs quietly.", "<|emotion:sadness|><|prosody:expressive_low|>")]
+    [InlineData("Unreadable.", "")]
+    [InlineData("", "")]
+    public void Marks_AreTheClosestToTheMood_AndTheMomentCountsMore(string mood, string expected) => Assert.Equal(expected, VoiceMarks.WriteMood(mood));
+
+    [Fact]
+    public void Sounds_AreWrittenForEachFamily()
+    {
+        const string Text = "[laugh] You did what? [sigh]";
+        Assert.Equal("<|sfx:laughter|>Haha, You did what? <|sfx:sigh|>Haah.", VoiceMarks.WriteSounds("higgs_audio_tts", Text));
+        Assert.Equal("(laugh) You did what? (sigh)", VoiceMarks.WriteSounds("breeze_tts", Text));
+        Assert.Equal((Text, 0), (VoiceMarks.WriteSounds("chatterbox", Text), VoiceMarks.SoundsOf("chatterbox").Count));
+
+        // As their files describe them.
+        var shipped = SampleVoices.Load(SampleVoices.DefaultFolder);
+        var higgs = shipped.Describe(Shape("higgs_audio_tts", "\"tasks\":[\"tts\",\"clone\"],\"capabilities\":{\"clone\":[\"speaker_reference\"]},\"options\":{\"request\":[{\"name\":\"reference_text\"}]}"));
+        var breeze = shipped.Describe(Shape("breeze_tts", "\"tasks\":[\"tts\",\"clone\",\"design\"],\"capabilities\":{\"design\":[\"voice_design\"],\"tts\":[\"style_control\"],\"clone\":[\"speaker_reference\"]},\"options\":{\"request\":[{\"name\":\"instruct\"},{\"name\":\"reference_text\"}]}"));
+        Assert.Equal((true, true, false), (higgs.FollowsManner, higgs.CopiesVoices, higgs.DesignsVoices));
+        Assert.Equal((true, true, true), (breeze.FollowsManner, breeze.CopiesVoices, breeze.DesignsVoices));
+        Assert.All(new[] { higgs, breeze }, v => Assert.True(v.Sounds.Contains(VoiceSound.Laugh) && v.Sounds.Contains(VoiceSound.Sigh)));
+        Assert.Empty(shipped.Describe(Shape("voxcpm2", "\"tasks\":[\"tts\"]")).Sounds);
+    }
+
     [Fact]
     public void ShippedVoices_AreAllThere_AndGoodToCopy()
     {

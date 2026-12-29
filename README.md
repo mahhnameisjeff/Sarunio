@@ -58,6 +58,9 @@ The rest of this list says more about each.
 
 - **Voices with moods (optional):** each answer is spoken in its own mood, happy, annoyed or whispering, which the chat model
   chooses. You never see it in the chat.
+- **Voices that laugh and sigh (optional):** Higgs Audio v3 and Breeze TTS 2 also laugh, sigh or clear their throat where it
+  fits. They are for graphics cards with 16 GB. Breeze takes longer to begin. Their licences allow only research and
+  non-commercial use.
 - **A voice of its own for each character (optional):** describe it, for example "a woman in her thirties, low and husky
   voice", and the app makes it once.
 - **Names said right:** write how a name or made-up word sounds ("Saoirse = Seer-sha"), for one character or for all.

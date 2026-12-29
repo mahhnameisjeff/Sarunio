@@ -196,6 +196,27 @@ public sealed class ModelManagerTests : IDisposable
         Assert.Equal(0, manager.GpuBytes);
     }
 
+    /// <summary>Without the card the drawing engine never tries AMD's toolkit, and nothing says so.</summary>
+    [Fact]
+    public async Task PictureModel_IsToldWhichCardDrawsWithRocm()
+    {
+        var images = new FakeImageBackend(_backend.Events);
+        var image = ImageEntry(images);
+        await using var manager = CreateManager();
+        await manager.LoadImageAsync(image, Ct);
+        Assert.Null(images.Options?.Rocm);
+
+        _hardware = _hardware with { RocmFolder = "sdk", Gpus = [_hardware.Gpus[0] with { IsRdna4 = true }] };
+        await manager.UnloadExceptAsync([], Ct);
+        await manager.LoadImageAsync(image, Ct);
+        Assert.Equal(new RocmCard("Card", "sdk"), images.Options?.Rocm);
+
+        images.Options = null;
+        await manager.UnloadExceptAsync([], Ct);
+        Assert.NotNull(await manager.TryLoadImageBesideAsync(image, ct: Ct));
+        Assert.Equal(new RocmCard("Card", "sdk"), images.Options?.Rocm);
+    }
+
     [Fact]
     public async Task PictureModel_LoadsNextToTheConversation_WhenItFits()
     {
@@ -384,6 +405,38 @@ public sealed class ModelManagerTests : IDisposable
         Assert.True(await FitsAsync(room, null));
     }
 
+    /// <summary>One works while the user talks and the other after that, so only the larger of their working memories has to stay free.</summary>
+    [Fact]
+    public async Task ChatModel_LeavesRoomForTheVoiceOrForHearing_NotForBothAtOnce()
+    {
+        ulong own = 0;
+        void Take(ulong bytes) => _hardware = _hardware with { Gpus = [_hardware.Gpus[0] with { OwnVramBytes = own += bytes }] };
+        var path = _files.WriteGguf("voice.gguf", new Dictionary<string, object>(), ("a", [1 << 20], 1 << 22));
+        var needed = (ulong)FitEstimator.Estimate(new ModelLoad(await Models.Files.ModelFileInspector.InspectAsync(path, Ct), new(), true), new MemoryBudget(long.MaxValue, long.MaxValue)).GpuBytes;
+        _backends.Register(new FakeVoiceBackend { Loaded = () => Take(needed / 2) });
+        _backends.Register(new FakeHearingBackend { Loaded = () => Take(needed / 4) });
+        ModelEntry Of(string id, ModelRole role, string backend) => new() { Id = id, Role = role, Backend = backend, Source = new ModelSource { Kind = ModelSourceKind.File, Path = path } };
+        var (hearing, voice) = (Of("ears", ModelRole.Stt, "fake-hearing"), Of("voice", ModelRole.Tts, "fake-voice"));
+        Take(0);
+        await using var manager = CreateManager();
+        Assert.Equal((needed, needed / 4), await manager.LoadSpeechToTextAsync(hearing, Ct) is var s ? ((ulong)s.GpuBytes, (ulong)s.RestingBytes) : default);
+        Assert.Equal((needed, needed / 2), await manager.LoadVoiceAsync(voice, Ct) is var v ? ((ulong)v.GpuBytes, (ulong)v.RestingBytes) : default);
+
+        var whole = (ulong)FitEstimator.Estimate(new ModelLoad(await Models.Files.ModelFileInspector.InspectAsync(_files.WriteChatModel("same.gguf"), Ct), new() { ContextSize = 4096 }, true), new MemoryBudget(long.MaxValue, long.MaxValue)).GpuBytes;
+        async Task<bool> FitsAsync(ulong stillToCome)
+        {
+            _hardware = _hardware with { Gpus = [_hardware.Gpus[0] with { FreeVramBytes = (ulong)MemoryBudget.GpuReserve(_hardware.Gpus[0]) + whole + stillToCome }] };
+            await manager.UnloadExceptAsync([hearing, voice], Ct);
+            return (await manager.LoadChatAsync(Entry("a"), Ct)).Fit.IsEntirelyOnGpu;
+        }
+
+        // Hearing lacks three quarters and the voice a half: the larger one counts, until they have grown so far that less is missing.
+        Assert.True(await FitsAsync(needed - (needed / 4)));
+        Assert.False(await FitsAsync(needed / 2));
+        Take(needed);
+        Assert.True(await FitsAsync(needed / 2));
+    }
+
     [Fact]
     public async Task VoicesOfAModel_AreKnownWithoutLoadingIt()
     {
@@ -400,8 +453,41 @@ public sealed class ModelManagerTests : IDisposable
         Assert.Throws<ModelLibraryException>(() => manager.DescribeVoice(voice with { Backend = "gone" }));
     }
 
+    private sealed class FakeHearingBackend : Speech.ISttBackendFactory, Speech.ISpeechToText
+    {
+        public Action? Loaded { get; init; }
+
+        public ModelRole Role => ModelRole.Stt;
+
+        public string Id => "fake-hearing";
+
+        public string DisplayName => "Fake";
+
+        public IReadOnlyList<ModelSourceKind> SourceKinds => [ModelSourceKind.File];
+
+        public string FileTypes => "any file";
+
+        public bool UsesGpu => true;
+
+        public bool CanLoad(ModelFileInfo file) => true;
+
+        public Speech.ISpeechToText CreateEngine() => this;
+
+        public Task LoadAsync(string modelPath, bool useGpu, CancellationToken ct)
+        {
+            Loaded?.Invoke();
+            return Task.CompletedTask;
+        }
+
+        public Task<Speech.Transcript> TranscribeAsync(ReadOnlyMemory<float> pcm16kMono, string language, CancellationToken ct) => throw new NotSupportedException();
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
     private sealed class FakeVoiceBackend : Voice.ITtsBackendFactory, Voice.ITextToSpeech
     {
+        public Action? Loaded { get; init; }
+
         public ModelRole Role => ModelRole.Tts;
 
         public string Id => "fake-voice";
@@ -424,7 +510,11 @@ public sealed class ModelManagerTests : IDisposable
 
         public Voice.ITextToSpeech CreateEngine() => this;
 
-        public Task LoadAsync(string modelPath, CancellationToken ct) => Task.CompletedTask;
+        public Task LoadAsync(string modelPath, CancellationToken ct)
+        {
+            Loaded?.Invoke();
+            return Task.CompletedTask;
+        }
 
         public Task<Voice.SpeechAudio> SynthesizeAsync(string text, string voiceId, double speed, CancellationToken ct) => throw new NotSupportedException();
 
@@ -434,6 +524,9 @@ public sealed class ModelManagerTests : IDisposable
     private sealed class FakeImageBackend(List<string> events) : IImageBackendFactory, IImageGenerator
     {
         public bool FailOnGpu { get; set; }
+
+        /// <summary>What it was loaded with last.</summary>
+        public ImageModelOptions? Options { get; set; }
 
         public ModelRole Role => ModelRole.Image;
 
@@ -454,6 +547,7 @@ public sealed class ModelManagerTests : IDisposable
         public Task LoadAsync(ImageModelOptions options, CancellationToken ct)
         {
             events.Add("load art");
+            Options = options;
             return FailOnGpu && options.UseGpuMemory ? Task.FromException(new EngineException("full") { IsOutOfMemory = true }) : Task.CompletedTask;
         }
 

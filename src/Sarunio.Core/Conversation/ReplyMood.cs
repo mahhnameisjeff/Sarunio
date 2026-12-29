@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Sarunio.Core.Voice;
 
 namespace Sarunio.Core.Conversation;
 
@@ -7,8 +8,12 @@ namespace Sarunio.Core.Conversation;
 /// Tones of voice in a reply, for voices that follow one: "[warm, teasing] Oh, it is you. [tense] Wait." The
 /// conversation keeps them, because a model that sees its own moods goes on writing them; the user never sees or hears them.
 /// </summary>
-public sealed partial class ReplyMood
+/// <param name="sounds">What the voice can do besides speaking. A laugh in brackets then stays in the sentence, as <see cref="VoiceSounds.MarkOf"/> writes it.</param>
+public sealed partial class ReplyMood(IReadOnlyList<VoiceSound>? sounds = null)
 {
+    /// <summary>Stands for the first sound while a sentence is read; the others follow it. No text has these characters.</summary>
+    private const char FirstSound = '\uE000';
+
     /// <summary>The tone of voice for the sentence that was passed on last; null when there is none yet.</summary>
     public string? Mood { get; private set; }
 
@@ -38,13 +43,14 @@ public sealed partial class ReplyMood
             (Mood, _next) = (next, null);
         }
 
+        sentence = HideSounds(sentence);
         var moods = Moods().Matches(sentence);
         if (moods.Count == 0)
         {
-            return sentence;
+            return ShowSounds(sentence);
         }
 
-        if (sentence[..moods[0].Index].Trim().Length == 0)
+        if (sentence[..moods[0].Index].All(c => char.IsWhiteSpace(c) || IsSound(c)))
         {
             Mood = Clean(moods[0]) ?? Mood;
         }
@@ -57,8 +63,23 @@ public sealed partial class ReplyMood
             _next = Clean(moods[^1]);
         }
 
-        return text;
+        return ShowSounds(text);
     }
+
+    private bool IsSound(char c) => c >= FirstSound && c < FirstSound + Enum.GetValues<VoiceSound>().Length;
+
+    /// <summary>Takes the sounds out of the brackets, so that only tones of voice are left there: "[sighs, amused]" has both.</summary>
+    private string HideSounds(string sentence) => sounds is not { Count: > 0 } known ? sentence : Moods().Replace(sentence, m =>
+    {
+        var parts = m.Groups["mood"].Value.Split(',').Select(p => (Text: p, Sound: VoiceSounds.Find(p) is { } sound && known.Contains(sound) ? sound : (VoiceSound?)null)).ToList();
+        var made = string.Concat(parts.Select(p => p.Sound).OfType<VoiceSound>().Distinct().Select(s => (char)(FirstSound + (int)s)));
+        var mood = string.Join(',', parts.Where(p => p.Sound is null).Select(p => p.Text)).Trim();
+        return made.Length == 0 ? m.Value : mood.Length == 0 ? made : $"[{mood}]{made}";
+    });
+
+    private string ShowSounds(string sentence) => sentence.Any(IsSound)
+        ? Spaces().Replace(string.Concat(sentence.Select(c => IsSound(c) ? $" {VoiceSounds.MarkOf((VoiceSound)(c - FirstSound))} " : c.ToString())), " ").Trim()
+        : sentence;
 
     /// <summary>The reply as the user sees it.</summary>
     /// <param name="isWriting">The reply is still coming in, so a bracket at the end may be a tone of voice that is not finished yet.</param>

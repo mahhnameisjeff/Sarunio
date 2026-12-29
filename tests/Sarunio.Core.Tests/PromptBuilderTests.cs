@@ -91,7 +91,7 @@ public class PromptBuilderTests
 
         Assert.DoesNotContain("Scene:", text);
         Assert.DoesNotContain("Background", text);
-        Assert.DoesNotContain("\n\n", text);
+        Assert.StartsWith("How you talk:\nTalk out loud", Assert.Single(text.Split("\n\n")[1..]));
     }
 
     [Theory]

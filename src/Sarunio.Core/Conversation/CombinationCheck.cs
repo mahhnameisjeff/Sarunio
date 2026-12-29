@@ -85,6 +85,7 @@ public static partial class CombinationCheck
         var memory = new ConversationMemory(Bartender, "Peter", chat.Engine, sampler, chat.Fit.ContextSize ?? FitEstimator.DefaultContextSize)
         {
             GivesMoods = voice.Engine.FollowsManner,
+            MakesSounds = voice.Engine.Sounds.Count > 0,
             AnswerSentences = AnswerSentences,
             Language = script.Language,
         };

@@ -23,6 +23,9 @@ public sealed class SentenceSplitter
     /// <summary>Thai and Lao are cut at a space once there is this much. They do not say where a sentence ends.</summary>
     private const int PhraseLength = 60;
 
+    /// <summary>As for <see cref="Conversation.ReplyMood"/>.</summary>
+    private const int LongestBracket = 80;
+
     private const string ClauseEnds = ",;:—–،؛";
     private const string Quotes = "\"“”„«»";
     private const string ClosingMarks = "\"“”»'’)]" + SentenceMarks.WideClosing;
@@ -117,9 +120,24 @@ public sealed class SentenceSplitter
     /// <returns>The position after the sentence that starts at <paramref name="start"/>, or -1 when it may go on.</returns>
     private int FindEnd(string text, int start, bool isLast)
     {
+        // Nobody says a tone of voice such as "[warm, teasing]", so it does not count, and it is not cut in two.
+        var unsaid = 0;
         for (var i = start; i < text.Length; i++)
         {
             var c = text[i];
+            if (c == '[' && BracketEnd(text, i) is var closed && closed != i)
+            {
+                if (closed < 0 && !isLast)
+                {
+                    return -1;
+                }
+
+                closed = closed < 0 ? text.Length : closed;
+                unsaid += closed - i;
+                i = closed - 1;
+                continue;
+            }
+
             if (c == '*')
             {
                 var marks = CountMarks(text, i);
@@ -172,26 +190,45 @@ public sealed class SentenceSplitter
                 continue;
             }
 
-            if (c == ' ' && !_anySpoken && !_inQuote && i - start >= FirstClauseLength && char.IsLetterOrDigit(text[i - 1]) && StartsJoiningWord(text, i + 1))
+            if (c == ' ' && !_anySpoken && !_inQuote && i - start - unsaid >= FirstClauseLength && char.IsLetterOrDigit(text[i - 1]) && StartsJoiningWord(text, i + 1))
             {
                 return i;
             }
 
             // A Chinese or Japanese character takes about as long to say as two letters.
             var isWide = SentenceMarks.WideClauseEnds.Contains(c);
-            var longEnough = (i - start) * (isWide ? 2 : 1) >= (_anySpoken ? LaterClauseLength : FirstClauseLength);
+            var longEnough = (i - start - unsaid) * (isWide ? 2 : 1) >= (_anySpoken ? LaterClauseLength : FirstClauseLength);
             if (longEnough && (isWide || (ClauseEnds.Contains(c) && i + 1 < text.Length && text[i + 1] == ' ')))
             {
                 return i + 1;
             }
 
-            if (c == ' ' && i > start && SentenceMarks.EndsAtSpaces(text[i - 1]) && i - start >= (_anySpoken ? PhraseLength : FirstClauseLength))
+            if (c == ' ' && i > start && SentenceMarks.EndsAtSpaces(text[i - 1]) && i - start - unsaid >= (_anySpoken ? PhraseLength : FirstClauseLength))
             {
                 return i + 1;
             }
         }
 
         return isLast ? text.Length : -1;
+    }
+
+    /// <returns>The position after the bracket; -1 when it may still be closed, and <paramref name="at"/> when it is none for a tone of voice.</returns>
+    private static int BracketEnd(string text, int at)
+    {
+        for (var i = at + 1; i < text.Length; i++)
+        {
+            if (text[i] == ']')
+            {
+                return i + 1;
+            }
+
+            if (i - at > LongestBracket || text[i] is '[' or '\n' || char.IsAsciiDigit(text[i]))
+            {
+                return at;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>False as well while the word may still grow, as "so" into "some".</summary>

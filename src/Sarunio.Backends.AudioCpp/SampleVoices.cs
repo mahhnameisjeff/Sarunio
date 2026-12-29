@@ -58,6 +58,7 @@ internal sealed partial record SampleVoices
         return new VoiceModelInfo(ListFor(shape, habits))
         {
             FollowsManner = habits.Mood != MoodWay.None,
+            Sounds = VoiceMarks.SoundsOf(shape.Family),
             CopiesVoices = habits.Copies,
             DesignsVoices = habits.Copies && habits.Design != DesignWay.None,
         };

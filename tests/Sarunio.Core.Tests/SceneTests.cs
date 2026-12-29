@@ -193,6 +193,8 @@ public sealed class SceneTests : IAsyncLifetime
         Assert.Contains("cat called Pepper", text);
         Assert.Contains("\"I am a baker.\"", text);
         Assert.Contains("Latvian", text);
+        Assert.Contains("How all of them talk:\nTalk out loud, don't write: mix", text);
+        Assert.Contains("React to what Peter just said, as each of them would.", text);
         Assert.Contains("at most 3 sentences", text);
         Assert.EndsWith("What happened so far:\nThey met.", text);
         Assert.DoesNotContain("{{", text);

@@ -89,6 +89,17 @@ public class SentenceSplitterTests
         Assert.Equal(["If you think I will wait forever,", "you are wrong, my friend.", sentence], Split($"{sentence} {sentence}"));
     }
 
+    /// <summary>It is not spoken, so a first sentence with one is not cut any sooner, and never in the middle of it.</summary>
+    [Fact]
+    public void ToneOfVoice_DoesNotCountForTheFirstSentence()
+    {
+        Assert.Equal(["[quiet, concerned] Did you mean, that last part?"], Split("[quiet, concerned] Did you mean, that last part?"));
+        Assert.Equal(["[warm] If you think I will wait forever,", "you are wrong, my friend."], Split("[warm] If you think I will wait forever, you are wrong, my friend."));
+        Assert.Equal(["[sarcastic and very disappointed, but gentle] Well."], Split("[sarcastic and very disappointed, but gentle] Well."));
+        Assert.Equal(["Look at [1] and [2024], you are never late here,", "are you?"], Split("Look at [1] and [2024], you are never late here, are you?"));
+        Assert.Equal(["Fine.", "[sca"], Split("Fine. [sca"));
+    }
+
     [Fact]
     public void LongFirstSentenceWithoutAComma_StartsBeforeAJoiningWord()
     {
